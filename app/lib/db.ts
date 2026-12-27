@@ -34,6 +34,8 @@ import { createRechargeSchema } from "./recharge-store";
 import { parseRedeemSettings } from "./redeem-settings";
 import type { RedeemSettings } from "./redeem-settings";
 import { createRedeemSchema } from "./redeem-store";
+import { parseSiteIcon, publicSiteIcon } from "./site-icon-settings";
+import type { SiteIcon } from "./site-icon-types";
 import type {
   AdminStats,
   AdminUserListSummary,
@@ -236,7 +238,9 @@ type AppSettingKey =
   | "mail_smtp_password"
   | "mail_tested"
   | "mail_status"
-  | "site_notice";
+  | "site_notice"
+  | "site_icon"
+  | "site_icon_data";
 
 function templateTextVariable(
   key: string,
@@ -1545,6 +1549,11 @@ export function setAppSetting(key: AppSettingKey, value: string): void {
     .run(key, value, nowIso());
 }
 
+/** 返回之前有没有保存过 */
+export function deleteAppSetting(key: AppSettingKey): boolean {
+  return getDb().prepare("DELETE FROM app_settings WHERE key = ?").run(key).changes > 0;
+}
+
 export function createOpenAIOAuthSession(input: {
   state: string;
   codeVerifier: string;
@@ -2226,6 +2235,7 @@ export function getPublicSiteSettings(): {
   rechargeEnabled: boolean;
   redeemEnabled: boolean;
   emailCodeRequired: boolean;
+  siteIcon: SiteIcon;
 } {
   const credits = getCreditSettings();
   const registration = getRegistrationSettings();
@@ -2239,6 +2249,8 @@ export function getPublicSiteSettings(): {
     rechargeEnabled: isRechargeEnabled(),
     redeemEnabled: getRedeemSettings().enabled,
     emailCodeRequired: isEmailCodeRequired(),
+    // 每个页面都会走到这里，只读说明，不读图片内容（site_icon_data，可能有 1 MB 多）
+    siteIcon: publicSiteIcon(parseSiteIcon(getAppSetting("site_icon"))),
   };
 }
 

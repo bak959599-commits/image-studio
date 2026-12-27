@@ -6,6 +6,10 @@ import type { CreditSettings, CurrentUser } from "@/lib/types";
 interface AccountState extends CreditSettings {
   user: CurrentUser | null;
   siteSubtitle: string;
+  /** 现在的站点图标的地址。网站没有给出时为 null */
+  siteIconUrl: string | null;
+  /** 图标是管理员上传的，不是默认的 */
+  siteIconCustom: boolean;
   /** 增加积分的两种方式是否开启，相互独立；都关闭时不显示充值的入口 */
   rechargeEnabled: boolean;
   redeemEnabled: boolean;
@@ -26,6 +30,8 @@ interface AccountState extends CreditSettings {
 export const AccountContext = createContext<AccountState>({
   user: null,
   siteSubtitle: "",
+  siteIconUrl: null,
+  siteIconCustom: false,
   rechargeEnabled: false,
   redeemEnabled: false,
   creditUnit: "积分",

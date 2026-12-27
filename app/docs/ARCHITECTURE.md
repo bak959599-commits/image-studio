@@ -15,7 +15,8 @@
 | 自助充值 | `lib/recharge*.ts`, `lib/epay.ts`（易支付协议）, `lib/money.ts` | 见下方“自助充值” | `epay.ts` 不读数据库、不判断能否入账；除 `creditOrder` 外任何地方都不能因为付款而增加积分 |
 | 卡密兑换 | `lib/redeem.ts`, `lib/redeem-api.ts`（开放接口和接口密钥）, `lib/redeem-code.ts`（卡密的写法）, `lib/redeem-lines.ts`（粘贴的多行文字）, `lib/redeem-store.ts`（表） | 见下方“卡密兑换” | 除 `redeemCode` 外任何地方都不能因为卡密而增加积分；开放接口不读取 Cookie |
 | 发信与注册验证码 | `lib/mailer.ts`, `lib/mail*.ts`, `lib/email-code*.ts` | 见下方“发信与注册验证码” | `mailer.ts` 不读数据库；发信服务器的原话和失败原因只给管理员看，不进入给访客的答复 |
-| 站点公告 | `lib/notice.ts`, `lib/notice-types.ts`（文字处理，前后端共用）, `components/notice/` | 见下方“站点公告和站点名称” | 公告只按纯文字渲染，不能用 `dangerouslySetInnerHTML`；“只有登录用户”的不能进入给没登录的人的答复 |
+| 站点公告 | `lib/notice.ts`, `lib/notice-types.ts`（文字处理，前后端共用）, `components/notice/` | 见下方“站点公告、名称和图标” | 公告只按纯文字渲染，不能用 `dangerouslySetInnerHTML`；“只有登录用户”的不能进入给没登录的人的答复 |
+| 站点图标 | `lib/site-icon.ts`, `lib/site-icon-settings.ts`（默认图标、解析）, `lib/site-icon-types.ts`（限制，前后端共用）, `components/admin/site-icon/`, `components/BrandMark.tsx` | 见下方“站点公告、名称和图标” | 不接受 SVG；读站点设置时不读图片内容 |
 | 队列与 Worker | `lib/queue.ts`, `workers/image-worker.ts` | 领取任务、调用 provider、落库结果、失败回写 | 不处理登录态、不暴露管理接口 |
 | 文件存储 | `lib/storage.ts`, `app/api/files/[...path]/route.ts` | 上传/生成图片的本地存储和受控读取 | 不接受任意绝对路径、不暴露 `data/app.db` |
 | 系统更新 | `lib/update.ts`, `lib/system-update-runner.ts`, `scripts/update.sh`, `scripts/web-update.sh` | 检查 GitHub Release、执行受限更新脚本、备份数据 | 不接受用户传入 shell 命令 |
@@ -191,7 +192,7 @@
 - 创建第一个账号、后台新建账号和登录都不需要验证码。允许的域名在没有开启验证码时也限制注册。
 - worker 每小时删除两天前的记录。
 
-## 站点公告和站点名称
+## 站点公告、名称和图标
 
 ### 公告
 
@@ -205,6 +206,15 @@
 ### 名称
 
 后台保存过的“站点标题”和“站点副标题”优先，没有保存过时用环境变量 `SITE_NAME` 和内置的副标题。都从 `getPublicSiteSettings` 取，新的地方要显示站点名称时也用它，不要写死。现在用在：网页标题和描述、安装到桌面时的名称（`application-name`）、分享链接的卡片（`og:site_name`、`og:title`、`og:description`）、页头、登录页的副标题、验证码邮件和测试邮件的标题、正文与默认的发件人名称、充值订单标题里的 `{site}`。
+
+### 图标
+
+- 存在数据库里而不是存成文件，这样备份和恢复数据库时自动带上，也不会留下没人用的文件。`app_settings.site_icon` 是一小段说明（JSON：类型、版本、字节数、更新时间），`site_icon_data` 是图片内容（base64，最大约 1.4 MB），两个在同一个写事务里更新。**`getPublicSiteSettings` 每个页面请求都会调用，只能读前一个。**
+- 管理接口 `PUT /api/admin/site-icon`（multipart，字段名 `icon`）和 `DELETE`（恢复默认），改了马上生效。只接受 PNG、JPEG、WebP，按文件头判断，与声明的类型不一致的也拒绝，最大 1 MB（`siteIconLimits`）。**不要放开 SVG**：它可以带脚本，而图标的地址和网站同源、谁都能直接打开。后台页面在上传之前已经用 canvas 缩小到 512×512 以内、放进透明的正方形并转成 PNG，所以访客下载的不会太大；直接调用接口的不经过这一步。
+- `GET /api/site-icon` 和 `/favicon.ico`（`app/favicon.ico/route.ts`）不用登录，内容相同，没有上传过时是内置的 SVG（`defaultSiteIcon`，与页头默认的标志一致，改其中一个时另一个也要改）。答复带 `nosniff` 和 `Content-Security-Policy: default-src 'none'`。
+- 版本是内容的 SHA-256 的前 16 位，写在地址的 `v` 里。只有 `v` 就是现在的版本时才长期缓存；旧的 `v` 和 `/favicon.ico` 拿到的是现在的图标，只缓存 5 分钟；出错时 `no-store`。不要改成“带了 `v` 就长期缓存”：旧地址会把新图标缓存一年，以后换回原来的图就显示错了。
+- 说明损坏时当作没有上传过；图片丢失或与版本对不上时给出默认图标，并且不长期缓存。
+- 用在：网页的 `icon` 和 `apple-touch-icon`（`generateMetadata`）、页头（`BrandMark`）。外壳重新读取站点设置后会直接改 `<link>` 的地址，所以管理员换了之后不用刷新，标签页上的图标也跟着换；已经添加到手机主屏幕的不会变。默认图标是 SVG，iPhone 添加到主屏幕时多半不认，会用网页截图或文字代替；上传过的是 PNG，不受影响。
 
 ## 登录与敏感操作
 

@@ -520,6 +520,48 @@ async function testNotice() {
   });
 }
 
+/** 默认就有图标，不登录也能读；管理员上传后，图标接口、/favicon.ico 和首屏都换成新的。结束后恢复默认 */
+async function testSiteIcon() {
+  const readIcon = async (path) => {
+    const response = await request(path, { auth: false });
+    const [type, cache] = ["content-type", "cache-control"].map((name) => response.headers.get(name) ?? "");
+    assert(response.status === 200 && type.startsWith("image/"), `${path} 返回 ${response.status} ${type}`);
+    assert(response.headers.get("x-content-type-options") === "nosniff", `${path} 没有 nosniff`);
+    return { type, cache, bytes: Buffer.from(await response.arrayBuffer()) };
+  };
+  const readUrl = async () => (await call("/api/site-settings", { auth: false })).settings.siteIcon;
+  const upload = (bytes, type, auth) => {
+    const form = new FormData();
+    form.append("icon", new File([bytes], "icon", { type }));
+    return api("/api/admin/site-icon", { method: "PUT", body: form, auth });
+  };
+  const original = await step("default site icon", async () => {
+    const { custom, url } = await readUrl();
+    const [icon, favicon] = [await readIcon(url), await readIcon("/favicon.ico")];
+    assert(!custom && icon.bytes.length > 0 && icon.bytes.equals(favicon.bytes), "两个地址的默认图标不一样");
+    assert((await (await request("/login", { auth: false })).text()).includes(`<link rel="icon" href="${url}"`), "网页里没有写明图标的地址");
+    return { value: url, detail: `${icon.type} ${icon.bytes.length} 字节` };
+  });
+  if (!original) return;
+  await step("custom site icon", async () => {
+    const png = referencePng(16);
+    const refused = [await upload(png, "image/png", false), await upload("<svg xmlns='http://www.w3.org/2000/svg'/>", "image/svg+xml"), await upload("<script>1</script>", "image/png")];
+    assert(refused.map(({ status }) => status).join() === "401,400,400" && (await readUrl()).url === original, `没有登录、SVG、假的 PNG 返回 ${refused.map(({ status }) => status).join(" ")}`);
+    const { body, status } = await upload(png, "image/png");
+    assert(status === 200 && body.icon.custom && body.icon.url !== original, `上传返回 ${status} ${body?.error ?? ""}`);
+    const [icon, favicon] = [await readIcon(body.icon.url), await readIcon("/favicon.ico")];
+    assert(icon.type === "image/png" && icon.bytes.equals(png) && favicon.bytes.equals(png), "读回来的和上传的不一样");
+    assert(icon.cache.includes("immutable") && !favicon.cache.includes("immutable"), `缓存头不对：${icon.cache}；${favicon.cache}`);
+    assert((await readUrl()).url === body.icon.url, "站点设置里还是原来的图标");
+    return { detail: "没有登录、SVG、假的 PNG 都被拒绝；上传的读回来一致" };
+  });
+  await step("site icon cleanup", async () => {
+    const { icon } = await call("/api/admin/site-icon", { method: "DELETE" });
+    assert(!icon.custom && icon.url === original && (await readUrl()).url === original, "没有恢复成默认图标");
+    return { detail: "已恢复默认图标" };
+  });
+}
+
 async function main() {
   await step("health", async () => {
     const { status, body } = await api("/api/health");
@@ -693,6 +735,7 @@ async function main() {
   await testRedeem();
   await testEmailCode();
   await testNotice();
+  await testSiteIcon();
 
   await step("image optimizer off", async () => {
     // 本站不用 next/image。这个接口不需要登录，历史上多次出过严重漏洞，必须是关着的；

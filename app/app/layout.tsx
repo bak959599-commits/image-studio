@@ -22,11 +22,12 @@ export const viewport: Viewport = {
 };
 
 export function generateMetadata(): Metadata {
-  const { siteSubtitle: description, siteTitle: title } = getPublicSiteSettings();
+  const { siteIcon, siteSubtitle: description, siteTitle: title } = getPublicSiteSettings();
   return {
     title,
     description,
     applicationName: title, // 安装到桌面、固定到任务栏时用的名称
+    icons: { icon: siteIcon.url, apple: siteIcon.url }, // 标签页；apple 是苹果手机添加到主屏幕时用的
     openGraph: { type: "website", locale: "zh_CN", siteName: title, title, description }, // 聊天软件里分享链接时的卡片
   };
 }

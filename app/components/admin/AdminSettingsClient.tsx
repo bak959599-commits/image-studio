@@ -10,6 +10,7 @@ import { reportFailure } from "@/components/session";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { WrapInput } from "@/components/ui/WrapInput";
 import { SettingsAdmin } from "./SettingsAdmin";
+import { SiteIconSettings } from "./site-icon/SiteIconSettings";
 import { siteProblem } from "./site-form";
 import type { SiteForm, SiteProblem } from "./site-form";
 
@@ -184,6 +185,8 @@ export function AdminSettingsClient() {
           </div>
         </div>
       </section>
+
+      <SiteIconSettings />
     </SettingsAdmin>
   );
 }

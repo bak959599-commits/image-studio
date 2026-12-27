@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  GalleryHorizontalEnd,
-  LogOut,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import clsx from "clsx";
 import { AccountContext, topUpLabel } from "@/components/account-context";
+import { BrandMark } from "@/components/BrandMark";
 import { FundsBadge } from "@/components/FundsBadge";
 import { MainNav } from "@/components/MainNav";
 import type { NavItem } from "@/components/MainNav";
@@ -23,6 +21,7 @@ import { rememberFocus } from "@/components/ui/return-focus";
 import { ignoreStraySecondClicks } from "@/components/ui/second-click";
 import { usePageVisible } from "@/components/ui/use-page-visible";
 import type { SiteNotice } from "@/lib/notice-types";
+import type { SiteIcon } from "@/lib/site-icon-types";
 import type { CurrentUser } from "@/lib/types";
 
 interface SiteSettings {
@@ -34,6 +33,8 @@ interface SiteSettings {
   creditShowYuan: boolean;
   rechargeEnabled: boolean;
   redeemEnabled: boolean;
+  /** 网站退回旧版本时没有这一项，已经打开的页面不能因此出错 */
+  siteIcon?: SiteIcon;
 }
 
 interface AuthResponse {
@@ -79,6 +80,15 @@ export function AppShell({
   useEffect(() => {
     document.title = siteSettings.siteTitle;
   }, [siteSettings.siteTitle]);
+
+  // 换了图标之后，已经打开的页面不用刷新，标签页上的图标就跟着换
+  const siteIconUrl = siteSettings.siteIcon?.url ?? null;
+  const siteIconCustom = siteSettings.siteIcon?.custom ?? false;
+  useEffect(() => {
+    if (siteIconUrl) {
+      showTabIcon(siteIconUrl);
+    }
+  }, [siteIconUrl]);
 
   useEffect(() => ignoreStraySecondClicks(), []);
   useEffect(() => ignoreHeldEnter(), []);
@@ -144,8 +154,8 @@ export function AppShell({
 
   const { creditShowYuan, creditUnit, rechargeEnabled, redeemEnabled, siteSubtitle } = siteSettings;
   const account = useMemo(
-    () => ({ user, siteSubtitle, creditUnit, creditShowYuan, rechargeEnabled, redeemEnabled, refreshAccount, checkAccount, refreshSite }),
-    [checkAccount, creditShowYuan, creditUnit, rechargeEnabled, redeemEnabled, refreshAccount, refreshSite, siteSubtitle, user],
+    () => ({ user, siteSubtitle, siteIconUrl, siteIconCustom, creditUnit, creditShowYuan, rechargeEnabled, redeemEnabled, refreshAccount, checkAccount, refreshSite }),
+    [checkAccount, creditShowYuan, creditUnit, rechargeEnabled, redeemEnabled, refreshAccount, refreshSite, siteIconCustom, siteIconUrl, siteSubtitle, user],
   );
 
   const isAdmin = user?.role === "admin";
@@ -157,9 +167,7 @@ export function AppShell({
     <div className="app-shell">
       <header className="topbar">
         <Link href="/" className="brand" aria-label="返回生成工作台">
-          <span className="brand-mark">
-            <GalleryHorizontalEnd size={18} aria-hidden="true" />
-          </span>
+          <BrandMark iconUrl={siteIconCustom ? siteIconUrl : null} />
           <span>
             <strong>{siteSettings.siteTitle}</strong>
             <small>{siteSettings.siteSubtitle}</small>
@@ -199,6 +207,14 @@ export function AppShell({
     </div>
     </AccountContext.Provider>
   );
+}
+
+function showTabIcon(url: string): void {
+  for (const link of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+    if (link.getAttribute("href") !== url) {
+      link.setAttribute("href", url);
+    }
+  }
 }
 
 /** 没有登录时的“登录”“注册”。地址里已有的 next（登录后回到哪里）要留着，否则点一下就丢了 */
