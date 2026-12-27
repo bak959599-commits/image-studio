@@ -1,0 +1,384 @@
+# Image model catalogue. Verified against LiteLLM 1.115.0 and vendor documentation on 2026-12-23.
+#
+# A provider's models are published only when every variable in `requires` is non-empty.
+#   id          alias prefix: models appear to the app as "<id>/<alias>"
+#   env_params  LiteLLM parameter -> environment variable (left out when the variable is empty)
+#   params      fixed LiteLLM parameters
+#   models_env  optional variable listing extra models: "name" or "alias=vendor-name", comma separated
+#   info        metadata the web app can read from GET /model/info
+#     The fields below are read by the web app; leave out what the vendor does not document.
+#     edit        true if /v1/images/edits works for the model
+#     size_mode   pixels  WIDTHxHEIGHT is sent as is
+#                 ratio   only the shape of WIDTHxHEIGHT is used; the vendor picks the pixels
+#                 list    only the values in `sizes` are accepted
+#                 ignored the vendor gets no size
+#                 upstream unknown, depends on the relay
+#     sizes                 allowed "WIDTHxHEIGHT" values, only when the model takes nothing else
+#     min_pixels, max_pixels, max_side, side_multiple, max_aspect_ratio   limits when any size is accepted
+#     qualities             accepted `quality` values
+#     max_reference_images  most images one edit accepts
+#     pricing               currency, input_text_per_mtok, input_image_per_mtok, output_image_per_mtok, and
+#                           per_image: [{quality, size, usd}]; `estimate` + `sizes` generate per_image, and also
+#                           token_model, the formula for output tokens at any size (GPT Image only)
+#
+# Deliberately absent, checked 2026-12-23:
+#   Stability AI direct  image API retired 2026-12-10 (still reachable through Bedrock)
+#   Together AI          no serverless image models any more
+#   Google Imagen, OpenAI DALL-E and gpt-image-1/1.5, Bedrock Titan and Nova Canvas: retired or deprecated
+#   Ideogram, Kling, Krea, Luma, Midjourney direct: not LiteLLM image providers; most are available through fal
+
+providers:
+  - id: openai
+    label: OpenAI
+    requires: [OPENAI_API_KEY]
+    env_params: {api_key: OPENAI_API_KEY, api_base: OPENAI_API_BASE}
+    # LiteLLM drops response_format for GPT Image on generations but forwards it on edits. They always return base64.
+    params: {additional_drop_params: [response_format]}
+    # Size rules, qualities and token rates: OpenAI's image generation guide, API reference and pricing page, 2026-12-23.
+    info:
+      size_mode: pixels
+      min_pixels: 655360
+      max_pixels: 8294400
+      max_side: 3840
+      side_multiple: 16
+      max_aspect_ratio: 3
+      max_reference_images: 16
+    models:
+      - alias: gpt-image-2.6-sunburst
+        model: openai/gpt-image-2.6-sunburst
+        edit: true
+        info: &gpt_image_26
+          qualities: [low, medium, high, xhigh, max, auto]
+          pricing:
+            currency: USD
+            input_text_per_mtok: 5.0
+            input_image_per_mtok: 8.0
+            output_image_per_mtok: 30.0
+            # Expanded into per_image and token_model by src/openai_image_cost.py, a port of OpenAI's own calculator.
+            estimate: gpt-image-2.6
+            sizes: &gpt_image_sizes
+              [1024x1024, 1536x1024, 1024x1536, 2048x2048, 2048x1152, 1152x2048, 2560x1440, 1440x2560, 2880x2880, 3840x2160, 2160x3840]
+      - {alias: gpt-image-2.6-flare, model: openai/gpt-image-2.6-flare, edit: true, info: *gpt_image_26}
+      - alias: gpt-image-2.5-sunburst
+        model: openai/gpt-image-2.5-sunburst
+        edit: true
+        info: &gpt_image_25  # OpenAI calls sizes above 2560x1440 experimental for 2.5
+          qualities: [low, medium, high, xhigh, max, auto]
+          pricing: {currency: USD, input_text_per_mtok: 5.0, input_image_per_mtok: 8.0, output_image_per_mtok: 30.0, estimate: gpt-image-2.5, sizes: *gpt_image_sizes}
+      - {alias: gpt-image-2.5-flare, model: openai/gpt-image-2.5-flare, edit: true, info: *gpt_image_25}
+      - alias: gpt-image-2
+        model: openai/gpt-image-2
+        edit: true
+        info:
+          retires: "2027-02-10"
+          qualities: [low, medium, high, auto]
+          pricing: {currency: USD, input_text_per_mtok: 5.0, input_image_per_mtok: 8.0, output_image_per_mtok: 30.0, estimate: gpt-image-2, sizes: *gpt_image_sizes}
+
+  - id: azure
+    label: Azure OpenAI
+    requires: [AZURE_API_KEY, AZURE_API_BASE, AZURE_IMAGE_DEPLOYMENTS]
+    env_params: {api_key: AZURE_API_KEY, api_base: AZURE_API_BASE, api_version: AZURE_API_VERSION}
+    params: {additional_drop_params: [response_format]}
+    info: {size_mode: pixels}
+    # Azure addresses models by the deployment name you chose, so there is nothing to list here.
+    models_env: {name: AZURE_IMAGE_DEPLOYMENTS, model: "azure/{name}", edit: true, params: {base_model: gpt-image-2}}
+
+  - id: foundry
+    label: Azure AI Foundry
+    requires: [AZURE_AI_API_KEY, AZURE_AI_API_BASE]
+    env_params: {api_key: AZURE_AI_API_KEY, api_base: AZURE_AI_API_BASE}
+    info: {size_mode: pixels, max_pixels: 1056768}  # LiteLLM rejects larger MAI sizes, 1024x1536 included
+    models:
+      - {alias: mai-image-2.7, model: azure_ai/MAI-Image-2.7, edit: true}
+      - {alias: mai-image-2.7-flash, model: azure_ai/MAI-Image-2.7-Flash, edit: true}
+    models_env: {name: AZURE_AI_EXTRA_MODELS, model: "azure_ai/{name}", edit: true}
+
+  - id: google
+    label: Google Gemini
+    requires: [GEMINI_API_KEY]
+    env_params: {api_key: GEMINI_API_KEY}
+    info: {size_mode: ratio}
+    models:
+      - {alias: nano-banana-3, model: gemini/gemini-nano-banana-3, edit: true}
+      - {alias: nano-banana-2.1, model: gemini/gemini-nano-banana-2.1, edit: true}
+      - {alias: gemini-3-pro-image, model: gemini/gemini-3-pro-image, edit: true}
+      - {alias: gemini-3.1-flash-lite-image, model: gemini/gemini-3.1-flash-lite-image, edit: true}
+
+  - id: vertex
+    label: Google Vertex AI
+    requires: [VERTEXAI_PROJECT, VERTEXAI_CREDENTIALS]
+    env_params:
+      vertex_project: VERTEXAI_PROJECT
+      vertex_location: VERTEXAI_LOCATION
+      vertex_credentials: VERTEXAI_CREDENTIALS
+    info: {size_mode: ratio}
+    models:
+      - {alias: nano-banana-3, model: vertex_ai/gemini-nano-banana-3, edit: true}
+      - {alias: nano-banana-2.1, model: vertex_ai/gemini-nano-banana-2.1, edit: true}
+      - {alias: gemini-3-pro-image, model: vertex_ai/gemini-3-pro-image, edit: true}
+
+  - id: firefly
+    label: Adobe Firefly
+    requires: [FIREFLY_CLIENT_ID, FIREFLY_CLIENT_SECRET]
+    info: {size_mode: ratio, max_reference_images: 1}
+    models:
+      - {alias: image5, model: firefly/image5, edit: true}
+      # Image 4 has no instruct edit: on /v1/images/edits the picture is used as a style reference.
+      - {alias: image4-ultra, model: firefly/image4-ultra, edit: true, info: {edit_kind: style_reference}}
+      - {alias: image4-standard, model: firefly/image4-standard, edit: true, info: {edit_kind: style_reference}}
+
+  - id: bfl
+    label: Black Forest Labs
+    requires: [BFL_API_KEY]
+    env_params: {api_key: BFL_API_KEY, api_base: BFL_API_BASE}
+    info: {size_mode: pixels}
+    models:
+      - {alias: flux-3.1-image, model: bfl_direct/flux-3.1-image, edit: true, info: {min_pixels: 250000, max_pixels: 16822272, max_aspect_ratio: 8, max_reference_images: 10}}
+      # Up to 16822272 pixels without reference images; the lower edit limit is published because it always works.
+      - {alias: flux-3-image, model: bfl_direct/flux-3-image, edit: true, info: {max_side: 6256, max_pixels: 4194304, max_reference_images: 10}}
+      - {alias: flux-2-max, model: bfl_direct/flux-2-max, edit: true, info: {max_reference_images: 8}}
+      - {alias: flux-2-pro, model: bfl_direct/flux-2-pro, edit: true, info: {max_reference_images: 8}}
+      - {alias: flux-2-flex, model: bfl_direct/flux-2-flex, edit: true, info: {max_reference_images: 8}}
+
+  - id: xai
+    label: xAI
+    requires: [XAI_API_KEY]
+    env_params: {api_key: XAI_API_KEY, api_base: XAI_API_BASE}
+    info: {size_mode: ratio, max_reference_images: 5}
+    models:
+      - {alias: grok-imagine-image-2.0, model: xai_direct/grok-imagine-image-2.0, edit: true}
+
+  - id: recraft
+    label: Recraft
+    requires: [RECRAFT_API_KEY]
+    env_params: {api_key: RECRAFT_API_KEY}
+    # Edits go to imageToImage with strength 0.2 (close to the original) unless the caller sends `strength` (0-1).
+    info: {size_mode: list, edit_kind: image_to_image}
+    models:
+      - alias: v4.1
+        model: recraft/recraftv4_1
+        edit: true
+        info: &recraft_1k
+          sizes: [1024x1024, 1536x768, 768x1536, 1280x832, 832x1280, 1216x896, 896x1216, 1152x896, 896x1152, 1344x768, 768x1344]
+      - {alias: v4.1-utility, model: recraft/recraftv4_1_utility, edit: true, info: *recraft_1k}
+      - {alias: v4.1-flash-v2, model: recraft/recraftv4_1_flash_v2, edit: false, info: *recraft_1k}
+      - alias: v4.1-pro
+        model: recraft/recraftv4_1_pro
+        edit: true
+        info:
+          sizes: [2048x2048, 3072x1536, 1536x3072, 2560x1664, 1664x2560, 2432x1792, 1792x2432, 2304x1792, 1792x2304, 2688x1536, 1536x2688]
+
+  - id: volcengine
+    label: 火山方舟 (Volcengine, China)
+    requires: [VOLCENGINE_API_KEY]
+    env_params: {api_key: VOLCENGINE_API_KEY}
+    # Ark stamps an "AI-generated" watermark unless told otherwise.
+    params: {api_base: "https://ark.cn-beijing.volces.com/api/v3", watermark: false}
+    info: {size_mode: pixels, min_pixels: 921600}
+    models:
+      - {alias: seedream-5.5, model: volcengine/doubao-seedream-5-5-261028, edit: true}
+      - {alias: seedream-5.0-pro, model: volcengine/doubao-seedream-5-0-pro-260628, edit: true}
+      - {alias: seedream-5.0-flash, model: volcengine/doubao-seedream-5-0-flash-260915, edit: true}
+    models_env: {name: VOLCENGINE_EXTRA_MODELS, model: "volcengine/{name}", edit: true}
+
+  - id: byteplus
+    label: BytePlus ModelArk (international)
+    requires: [BYTEPLUS_API_KEY]
+    env_params: {api_key: BYTEPLUS_API_KEY}
+    params: {api_base: "https://ark.ap-southeast.bytepluses.com/api/v3", watermark: false}
+    info: {size_mode: pixels, min_pixels: 921600, max_aspect_ratio: 16, max_reference_images: 10}
+    models:
+      - {alias: seedream-5.5, model: volcengine/dola-seedream-5-5-261028, edit: true, info: {max_pixels: 8294400}}
+      - {alias: seedream-5.0-pro, model: volcengine/dola-seedream-5-0-pro-260628, edit: true, info: {max_pixels: 4624220}}
+      - {alias: seedream-5.0-flash, model: volcengine/dola-seedream-5-0-flash-260915, edit: true, info: {max_pixels: 4624220}}
+    models_env: {name: BYTEPLUS_EXTRA_MODELS, model: "volcengine/{name}", edit: true}
+
+  - id: dashscope
+    label: 阿里云百炼 (DashScope)
+    requires: [DASHSCOPE_API_KEY]
+    env_params: {api_key: DASHSCOPE_API_KEY, api_base: DASHSCOPE_API_BASE}
+    info: {size_mode: pixels}
+    models:
+      - {alias: qwen-image-3.0-pro, model: dashscope/qwen-image-3.0-pro, edit: true}
+      - {alias: qwen-image-3.0, model: dashscope/qwen-image-3.0, edit: true}
+      - {alias: qwen-image-2.0-pro, model: dashscope/qwen-image-2.0-pro, edit: true}
+      # Same endpoint as Qwen-Image per Alibaba's docs, but not in LiteLLM's own model list.
+      - {alias: wan2.7-image-pro, model: dashscope/wan2.7-image-pro, edit: true}
+      - {alias: wan2.7-image, model: dashscope/wan2.7-image, edit: true}
+
+  - id: minimax
+    label: MiniMax
+    requires: [MINIMAX_API_KEY]
+    env_params: {api_key: MINIMAX_API_KEY, api_base: MINIMAX_API_BASE}
+    info: {size_mode: pixels, max_reference_images: 16}
+    models:
+      - {alias: h3-image, model: minimax/MiniMax-H3-Image, edit: true}
+      - {alias: h3-image-highspeed, model: minimax/MiniMax-H3-Image-Highspeed, edit: true}
+
+  - id: tencent
+    label: Tencent TokenHub
+    requires: [TENCENT_API_KEY]
+    env_params: {api_key: TENCENT_API_KEY, api_base: TENCENT_API_BASE}
+    info: {size_mode: pixels}
+    models:
+      - {alias: seedream-5.0-pro, model: tencent/seedream-image-v5.0-pro, edit: true}
+      - {alias: seedream-5.0-flash, model: tencent/seedream-image-v5.0-flash, edit: true}
+
+  - id: meta
+    label: Meta
+    requires: [META_API_KEY]
+    env_params: {api_key: META_API_KEY}
+    info: {size_mode: pixels}
+    models:
+      - {alias: muse-image-2.0, model: meta/muse-image-2.0}
+
+  - id: fal
+    label: fal.ai
+    requires: [FAL_AI_API_KEY]
+    env_params: {api_key: FAL_AI_API_KEY, api_base: FAL_AI_API_BASE}
+    # params.studio: edit = edit endpoint, ratios = send aspect_ratio instead of image_size,
+    # native_n: false = no num_images field, so the gateway sends n requests, single_image = image_url.
+    models:
+      - alias: nano-banana-3
+        model: fal_direct/google/nano-banana-3
+        edit: true
+        info: {size_mode: ratio}
+        params:
+          studio: {edit: google/nano-banana-3/edit, ratios: ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"]}
+      - alias: flux-3.1
+        model: fal_direct/blackforestlabs/flux-3.1/text-to-image
+        edit: true
+        info: {size_mode: ratio}
+        params:
+          studio: {edit: blackforestlabs/flux-3.1/edit-image, native_n: false, ratios: ["21:9", "2:1", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "1:2"]}
+      - alias: seedream-5.5
+        model: fal_direct/bytedance/seedream/v5.5/text-to-image
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: bytedance/seedream/v5.5/edit}}
+      - alias: ideogram-4.6
+        model: fal_direct/ideogram/v4.6
+        edit: true
+        info: {size_mode: pixels, max_reference_images: 1}
+        params: {studio: {edit: ideogram/v4.6/edit, single_image: true}}
+      - alias: kling-4
+        model: fal_direct/kling/v4/text-to-image
+        edit: true
+        info: {size_mode: ratio}
+        params:
+          studio: {edit: kling/v4/image-to-image, ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"]}
+      - alias: krea-3
+        model: fal_direct/krea/v3/text-to-image
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: krea/v3/edit, native_n: false}}
+      - alias: luma-uni-1-max
+        model: fal_direct/luma/agent/uni-1/v1/max
+        info: {size_mode: ratio}
+        params: {studio: {native_n: false, ratios: ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"]}}
+      - alias: muse-image-2
+        model: fal_direct/meta/muse-image-2
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: meta/muse-image-2/edit}}
+      - alias: mai-image-2.7
+        model: fal_direct/microsoft/mai-image-2.7/text-to-image
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: microsoft/mai-image-2.7/edit, native_n: false}}
+      - alias: recraft-4.1-pro
+        model: fal_direct/fal-ai/recraft/v4.1/pro/text-to-image
+        info: {size_mode: pixels}
+        params: {studio: {native_n: false}}
+      - alias: hunyuan-image-3
+        model: fal_direct/fal-ai/hunyuan-image/v3/instruct/text-to-image
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: fal-ai/hunyuan-image/v3/instruct/edit}}
+      - alias: wan-2.7-pro
+        model: fal_direct/fal-ai/wan/v2.7/pro/text-to-image
+        edit: true
+        info: {size_mode: pixels}
+        params: {studio: {edit: fal-ai/wan/v2.7/pro/edit}}
+      - alias: z-image-turbo
+        model: fal_direct/fal-ai/z-image/turbo
+        info: {size_mode: pixels}
+    models_env: {name: FAL_EXTRA_MODELS, model: "fal_direct/{name}"}
+
+  - id: replicate
+    label: Replicate
+    requires: [REPLICATE_API_KEY]
+    env_params: {api_key: REPLICATE_API_KEY}
+    info: {size_mode: ratio}  # LiteLLM has no Replicate edit support
+    models:
+      - {alias: nano-banana-2.1, model: replicate/google/nano-banana-2.1}
+      - {alias: qwen-image-3-pro, model: replicate/alibaba/qwen-image-3-pro}
+      - {alias: flux-2-flex, model: replicate/black-forest-labs/flux-2-flex}
+      - {alias: ideogram-v4-quality, model: replicate/ideogram-ai/ideogram-v4-quality}
+      - {alias: hunyuan-image-3, model: replicate/tencent/hunyuan-image-3}
+      - {alias: wan-2.7-image-pro, model: replicate/wan-video/wan-2.7-image-pro}
+      - {alias: luma-photon, model: replicate/luma/photon}
+    models_env: {name: REPLICATE_EXTRA_MODELS, model: "replicate/{name}"}
+
+  - id: openrouter
+    label: OpenRouter
+    requires: [OPENROUTER_API_KEY]
+    env_params: {api_key: OPENROUTER_API_KEY}
+    info: {size_mode: ratio}
+    models:
+      - {alias: gpt-image-2.6-sunburst, model: openrouter/openai/gpt-image-2.6-sunburst, edit: true}
+      - {alias: gpt-image-2.6-flare, model: openrouter/openai/gpt-image-2.6-flare, edit: true}
+      - {alias: nano-banana-3, model: openrouter/google/gemini-nano-banana-3, edit: true}
+      - {alias: flux-3-image, model: openrouter/black-forest-labs/flux-3-image, edit: true}
+      - {alias: qwen-image-3-pro, model: openrouter/qwen/qwen-image-3-pro, edit: true}
+      - {alias: minimax-h3-image, model: openrouter/minimax/minimax-h3-image, edit: true}
+      - {alias: muse-image, model: openrouter/meta/muse-image, edit: true}
+      - {alias: krea-2-large, model: openrouter/krea/krea-2-large, edit: true}
+      - {alias: hy-image-3.5, model: openrouter/tencent/hy-image-v3.5-preview, edit: true}
+    models_env: {name: OPENROUTER_EXTRA_MODELS, model: "openrouter/{name}", edit: true}
+
+  - id: bedrock
+    label: Amazon Bedrock
+    requires: [AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION_NAME]
+    env_params:
+      aws_access_key_id: AWS_ACCESS_KEY_ID
+      aws_secret_access_key: AWS_SECRET_ACCESS_KEY
+      aws_region_name: AWS_REGION_NAME
+    info: {size_mode: ignored}  # LiteLLM drops size and n for the Stability models
+    models:
+      - {alias: stable-image-ultra, model: "bedrock/stability.stable-image-ultra-v1:1"}
+      - {alias: stable-image-core, model: "bedrock/stability.stable-image-core-v1:1"}
+      - {alias: sd3.5-large, model: "bedrock/stability.sd3-5-large-v1:0"}
+
+  - id: runway
+    label: Runway
+    requires: [RUNWAYML_API_SECRET]
+    env_params: {api_key: RUNWAYML_API_SECRET}
+    info: {size_mode: list, sizes: [1024x1024, 1920x1080, 1080x1920, 1792x1024, 1024x1792]}
+    models:
+      - {alias: gen4-image, model: runwayml/gen4_image}
+
+  - id: cloudflare
+    label: Cloudflare Workers AI
+    requires: [CLOUDFLARE_API_KEY, CLOUDFLARE_ACCOUNT_ID]
+    env_params: {api_key: CLOUDFLARE_API_KEY}
+    info: {size_mode: pixels}
+    models:
+      - {alias: flux-1-schnell, model: "cloudflare/@cf/black-forest-labs/flux-1-schnell"}
+
+  - id: modelscope
+    label: 魔搭 ModelScope
+    requires: [MODELSCOPE_API_KEY]
+    env_params: {api_key: MODELSCOPE_API_KEY}
+    info: {size_mode: pixels}
+    models:
+      - {alias: qwen-image, model: modelscope/Qwen/Qwen-Image}
+
+  - id: aiml
+    label: AI/ML API
+    requires: [AIML_API_KEY]
+    env_params: {api_key: AIML_API_KEY}
+    info: {size_mode: pixels}
+    models:
+      - {alias: gpt-image-2, model: aiml/openai/gpt-image-2}
+      - {alias: nano-banana-pro, model: aiml/google/nano-banana-pro}

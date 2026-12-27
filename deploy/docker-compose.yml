@@ -1,0 +1,55 @@
+# Image Studio 部署编排：网站(app) + 聚合网关(gateway, LiteLLM)
+# 服务器目录结构：/opt/imgsite/{app,gateway,deploy}，在 deploy/ 下执行 docker compose
+name: imgsite
+
+services:
+  gateway:
+    build: ../gateway
+    container_name: imgsite-gateway
+    restart: unless-stopped
+    # 各家渠道的密钥都放在 gateway.env，没填的渠道不会出现在模型列表里
+    env_file:
+      - ./gateway.env
+    environment:
+      LITELLM_MASTER_KEY: "${LITELLM_MASTER_KEY:?需要在 .env 中设置 LITELLM_MASTER_KEY}"
+    # 不对外发布端口，只有 app 能通过内部网络访问
+    # 健康检查由网关镜像自带（/health/liveliness），这里不重复定义
+    networks:
+      - imgsite
+
+  app:
+    build: ../app
+    container_name: imgsite-app
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      IMAGE_API_BASE_URL: "http://gateway:4000/v1"
+      IMAGE_API_KEY: "${LITELLM_MASTER_KEY}"
+      ADMIN_BOOTSTRAP_TOKEN: "${ADMIN_BOOTSTRAP_TOKEN:?需要在 .env 中设置 ADMIN_BOOTSTRAP_TOKEN}"
+      TRUSTED_PROXY_IP_HEADER: "${TRUSTED_PROXY_IP_HEADER:-}"
+      SITE_NAME: "${SITE_NAME:-Image Studio}"
+      APP_BASE_URL: "${APP_BASE_URL:-}"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"
+      DATABASE_URL: "file:/app/data/app.db"
+      IMAGE_STORAGE_DIR: "/app/data/images"
+      IMAGE_REQUEST_TIMEOUT_MS: "${IMAGE_REQUEST_TIMEOUT_MS:-660000}"
+    volumes:
+      - ./data:/app/data
+    # 只绑定本机回环地址，对外由 Cloudflare Tunnel / 反向代理转发
+    ports:
+      - "127.0.0.1:${APP_PORT:-3180}:3000"
+    networks:
+      - imgsite
+      # 同一台服务器上的 sub2api：网站在后台把它加成渠道，Base URL 填 http://sub2api:8080/v1，
+      # 走容器内网直连，不绕公网，也不受 Cloudflare 100 秒超时限制
+      - sub2api
+
+networks:
+  imgsite:
+    driver: bridge
+  # sub2api 自己的 compose 网络（/opt/sub2api），这里只是加入，不由本项目创建或删除
+  sub2api:
+    external: true
+    name: sub2api_sub2api-network

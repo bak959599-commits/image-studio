@@ -1,0 +1,4 @@
+*
+!catalogue.yaml
+!src/
+src/__pycache__/

@@ -1,0 +1,9 @@
+# 脚本和容器里用到的文件统一用 LF，在 Windows 上签出也不变
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+.env.example text eol=lf
+*.png binary

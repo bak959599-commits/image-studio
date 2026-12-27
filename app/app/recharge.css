@@ -1,0 +1,1265 @@
+/*
+  充值（用户的充值页、后台的充值管理、密码确认等弹窗）的版式。手写，不由脚本生成，可以直接改。
+  在 globals.css 之后、palette.css 之前加载：字号、间距、圆角用 globals.css 的变量，颜色只用 palette.css 里的变量，取色规则见它的开头。
+  手机样式的断点与 components/ui/use-media-query.ts 的 phoneLayout 一致。
+*/
+
+/* ==================== 共用 ==================== */
+
+/* ---------- 居中的弹窗；手机上沿用 .drawer 的底部面板 ---------- */
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  .drawer.center {
+    inset: 0;
+    width: min(33rem, calc(100vw - 2rem));
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    border-radius: var(--radius-m);
+  }
+
+  .drawer.center[open] { animation-name: dialog-in; }
+
+  .drawer.center .drawer-body {
+    height: auto;
+    max-height: inherit;
+  }
+
+  .drawer.center .drawer-content { padding: 0.25rem 1.25rem 1.25rem; }
+}
+
+@keyframes dialog-in {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.dialog-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.dialog-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.form-stack > .dialog-list { margin-top: 0; }
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* 内容较长、需要滚动时，按钮始终露在最下面 */
+.dialog-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-inline: -1.25rem;
+  padding: 0.75rem 1.25rem max(1.25rem, 0.5rem + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+:root .drawer-content:has(.dialog-actions) { padding-bottom: 0; }
+.drawer-content > * + .dialog-actions { margin-top: 0.5rem; }
+.drawer-content > .action-message + .dialog-text { margin-top: 0.75rem; }
+.drawer-content > .dialog-text + .action-message { margin-top: 0.75rem; }
+.dialog-actions .button.danger { background: var(--fill); }
+
+/* ---------- 提示 ---------- */
+p.action-message { margin: 0; }
+.dialog-actions ~ .action-message, .drawer-content .action-message { scroll-margin-block: 0.75rem 8rem; } /* 让出固定在底部的按钮，并露出后面的内容 */
+.action-message.warning { background: var(--warning-soft); }
+.action-message > p { margin: 0.35rem 0 0; }
+:is(.action-message, .toast-line) a { color: var(--link); text-decoration: underline; }
+
+/* 支付平台的原话、处理办法：保留换行，完整显示 */
+.platform-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- 明细 ---------- */
+.detail-list {
+  display: grid;
+  gap: 0.6rem 2rem;
+  margin: 0;
+}
+
+.detail-list > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.detail-list dt { color: var(--muted); }
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 订单号、交易号很长：允许在任何位置折行 */
+.order-number {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.order-number .button {
+  min-height: 1.5rem;
+  margin-left: 0.25rem;
+  padding: 0 0.4rem;
+}
+
+.badge-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.check-row input { flex: 0 0 auto; }
+
+/* ---------- 单选：一张卡片一个选项 ---------- */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.6rem;
+}
+
+.choice-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice strong { overflow-wrap: anywhere; }
+
+.choice small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.choice:hover { border-color: var(--muted); }
+
+.choice:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--current-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.choice:has(input:checked) strong { color: var(--current); }
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 列表没有加载出来（各页共用） ---------- */
+.load-failed span {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+/* 模板表单里滚动到出错的字段时，留出一点距离，边框不被切掉 */
+:is(.template-layout, .drawer) :is(.feedback-field, .template-variable-item-head) { scroll-margin-block: 1rem; }
+
+/* ---------- 登录过期：在页头下面占一行，不盖住内容 ---------- */
+.session-expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 1.5rem;
+  background: var(--warning-soft);
+  font-size: var(--text-sm);
+}
+
+.session-expired .button { background: var(--on-page); }
+
+/* ---------- 站点公告：在页头下面占一条，不盖住内容。颜色在 palette.css ---------- */
+.notice-bar {
+  position: relative;
+  z-index: 13; /* 窄屏的工作台里，标签外面有一圈与页面同色的底（z-index 12），不能盖到横条上 */
+  display: flex;
+  flex: 0 0 auto; /* 占满窗口的页面由内容让出高度，不压扁它 */
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.25rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+  /* 展开之后最多这么高，再长就在里面滚动 */
+  --notice-text: max(6rem, min(50dvh, 100dvh - 18rem));
+}
+
+.notice-bar > svg { flex: 0 0 auto; margin-top: 0.5rem; }
+.notice-bar > .icon-button { width: 2rem; min-height: 2rem; margin-right: -0.5rem; }
+
+.notice-bar > .clamp-text {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding-block: 0.35rem;
+}
+
+.notice-bar .clamp-body { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; }
+.notice-bar .clamp-body:not(.expanded) .notice-gap { display: none; }
+.notice-bar .clamp-body.expanded { max-height: var(--notice-text); overflow-y: auto; }
+.notice-bar .clamp-body.expanded > strong::after { content: "\A"; } /* 展开之后标题单独一行 */
+.notice-bar .badge { min-height: 1.3125rem; margin-right: 0.5rem; vertical-align: top; } /* 和一行字一样高，不把行距撑开 */
+.notice-bar .clamp-toggle { flex: 0 0 auto; min-height: 1.3125rem; padding: 0; font-size: var(--text-sm); }
+:is(.notice-bar, .notice-body) a { color: var(--link); text-decoration: underline; }
+
+.notice-body { display: grid; justify-items: start; gap: 0.6rem; }
+.notice-body[data-level="important"] { padding: 0.75rem; border-radius: var(--radius-s); }
+.notice-body > p { margin: 0; font-size: var(--text-sm); line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 640px), (max-width: 1023px) and (max-height: 500px) {
+  .notice-bar { gap: 0.5rem; padding-inline: 1rem; }
+  /* 能点到的范围有 44px，文字仍和最后一行对齐，不把横条撑高 */
+  .notice-bar .clamp-toggle { min-height: 2.75rem; margin-block: -0.71875rem; text-align: right; }
+  .notice-bar > svg { display: none; }
+  /* 展开之后“收起”换到下面，文字用满宽度 */
+  .notice-bar > .clamp-text:has(.expanded) { flex-direction: column; }
+  .notice-bar .clamp-body.expanded { align-self: stretch; }
+  .notice-bar > .icon-button { width: 2.75rem; min-height: 2.75rem; margin: -0.375rem -0.875rem -0.375rem -0.375rem; }
+}
+
+/* 登录页本来刚好一屏高：有横条时让内容占剩下的高度，上下的留白也让出来，不多出滚动条 */
+.app-shell:has(> .notice-bar):has(.auth-layout) { display: flex; flex-direction: column; }
+.app-shell:has(> .notice-bar) > .main-content:has(.auth-layout) { display: grid; flex: 1 0 auto; padding-block: 0.75rem; }
+.app-shell:has(> .notice-bar) .auth-layout { min-height: 0; }
+.app-shell:has(.auth-layout) > .notice-bar { --notice-text: max(6rem, min(50dvh, 100dvh - 39rem)); }
+
+/* 工作台占满窗口、整页不滚动：窗口较矮时三栏再让出一点，展开的公告也不能把它们挤到窗口外面。画布在 canvas.css */
+@media (min-width: 1024px) {
+  .app-shell:has(.workbench-layout) > .notice-bar { --notice-text: max(6rem, min(50dvh, 100dvh - 35rem)); }
+  .app-shell:has(> .notice-bar) .workbench-layout { min-height: 20rem; }
+}
+
+/* ---------- 页头的资金明细、积分不足 ---------- */
+.funds-security {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.funds-security .button { margin-left: -0.6rem; }
+
+.funds-security small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.topup-link {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ==================== 用户的充值页 ==================== */
+.recharge-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.recharge-page > .page-heading { margin-bottom: 0.75rem; }
+
+.recharge-loading {
+  margin: 0;
+  padding: 1.5rem 1.25rem;
+  color: var(--muted);
+}
+
+.recharge-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.recharge-waiting .button {
+  background: var(--on-page);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.recharge-closed {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem;
+}
+
+.recharge-closed :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.recharge-closed h2 { font-size: var(--text-md); }
+
+.recharge-ways {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(24rem, 100%);
+}
+
+.recharge-ways[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* 左边选，右边是结果和付款按钮；放不下时按钮在最后 */
+.recharge-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  grid-template-rows: auto 1fr;
+  gap: 1.75rem 2.5rem;
+  padding: 1.5rem;
+}
+
+.recharge-choices {
+  display: grid;
+  grid-column: 1;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.recharge-choices legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.recharge-custom { max-width: 20rem; }
+
+.recharge-summary {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  gap: 1rem;
+  align-content: start;
+  align-self: start;
+  padding: 1.25rem;
+  border-radius: var(--radius-s);
+  background: var(--fill);
+}
+
+.recharge-summary .detail-list > div { grid-template-columns: 4rem minmax(0, 1fr); }
+.recharge-summary .field-hint { margin: 0; }
+.recharge-total dd { font-size: var(--text-xl); font-weight: 600; line-height: 1.2; }
+
+/* 卡密：等宽字体，多行，粘贴进来能整张看到 */
+.redeem-input {
+  min-height: 0;
+  font-family: "SF Mono", Consolas, "Cascadia Mono", monospace;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.redeem-form .field { max-width: 38rem; }
+.redeem-form .redeem-more { gap: 1rem; }
+
+.redeem-description {
+  max-width: 38rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.redeem-shop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.redeem-shop .field-hint { overflow-wrap: anywhere; }
+
+.recharge-result {
+  display: grid;
+  gap: 1.25rem;
+  width: min(46rem, 100%);
+  padding: 1.5rem;
+}
+
+.recharge-result-head {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.recharge-result-head > :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.recharge-result-head > h2 { font-size: var(--text-xl); line-height: 1.25; }
+.recharge-result > .detail-list { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.recharge-records-note { margin-inline: 1.25rem; }
+
+/* ---------- 表格里的订单号和按钮 ---------- */
+.admin-data-table .cell-code {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+td.cell-code { min-width: 9.5rem; }
+
+/* 后台订单：长的订单号、邮箱和说明折行，常见宽度都放得下一行一笔 */
+.recharge-orders .table-stack { gap: 0; }
+.recharge-orders .cell-ordered small { width: 9.5rem; }
+
+.recharge-orders .cell-user :is(span, small) {
+  max-width: 11rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:is(.recharge-orders, .redeem-codes) .order-reason {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+[data-layout="table"] .recharge-orders .cell-user { min-width: 11rem; }
+[data-layout="table"] .recharge-orders .cell-status { width: 100%; min-width: 14rem; }
+[data-layout="table"] .recharge-orders .order-reason { max-width: 24rem; }
+[data-layout="table"] .recharge-orders .badge-row { display: flex; }
+
+.order-filter .admin-search-field .wrap-input {
+  min-height: 0;
+  padding: 0.45rem 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 筛选排在一行；放不下时自然换行 */
+.order-filter .admin-search-field { flex: 1 1 11rem; }
+.order-filter select { flex: 0 1 8.5rem; }
+.order-filter .date-filter { gap: 0.4rem; }
+.order-filter .check-row { min-height: var(--control-height); }
+.order-filter .date-filter input { width: 9rem; }
+
+/* 放不下一行一笔时，每笔排成两行 */
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  [data-layout="rows"] .admin-data-table.cards td.cell-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-self: end;
+  }
+
+  [data-layout="rows"] .admin-data-table .cell-buttons .button + .button { margin: 0; }
+
+  [data-layout="rows"] .admin-data-table.redeem-codes tbody tr {
+    grid-template-areas: "card amount status buttons" "used used source source";
+    grid-template-columns: minmax(16rem, 1.4fr) minmax(8.5rem, 0.8fr) minmax(7rem, 1.1fr) auto;
+  }
+
+  [data-layout="rows"] .redeem-codes .cell-card { grid-area: card; }
+  [data-layout="rows"] .redeem-codes .cell-amount { grid-area: amount; }
+  [data-layout="rows"] .redeem-codes .cell-status { grid-area: status; }
+  [data-layout="rows"] .redeem-codes .cell-used { grid-area: used; }
+  [data-layout="rows"] .redeem-codes .cell-source { grid-area: source; }
+  [data-layout="rows"] .redeem-codes :is(.cell-used, .cell-source) :is(span, small) { max-width: none; }
+
+  /* 批次、操作和调用记录：按钮单独一行，其余各列照常排 */
+  [data-layout="rows"] :is(.redeem-batches, .redeem-logs, .redeem-calls) td.cell-buttons { grid-column: 1 / -1; justify-self: start; }
+  [data-layout="rows"] :is(.redeem-batches, .redeem-logs) td.cell-text { grid-column: span 2; }
+
+  [data-layout="rows"] .admin-data-table.recharge-orders tbody tr {
+    grid-template-areas: "ordered user amount buttons" "status status paid paid";
+    grid-template-columns: 9.5rem minmax(0, 1.4fr) minmax(8.5rem, 1fr) auto;
+  }
+
+  [data-layout="rows"] .recharge-orders .cell-ordered { grid-area: ordered; }
+  [data-layout="rows"] .recharge-orders .cell-user { grid-area: user; }
+  [data-layout="rows"] .recharge-orders .cell-amount { grid-area: amount; }
+  [data-layout="rows"] .recharge-orders .cell-status { grid-area: status; }
+  [data-layout="rows"] .recharge-orders .cell-paid { grid-area: paid; }
+  [data-layout="rows"] .recharge-orders .cell-buttons { grid-area: buttons; }
+  [data-layout="rows"] .recharge-orders .cell-paid.is-empty { display: none; }
+  [data-layout="rows"] .recharge-orders .cell-user :is(span, small) { max-width: none; }
+}
+
+.admin-data-table .cell-buttons .button + .button { margin-left: 0.35rem; }
+
+/* ==================== 后台：充值管理 ==================== */
+.page-tabs {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--radius-s);
+  background: var(--fill-strong);
+}
+
+.page-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.1rem;
+  padding: 0.2rem 1rem;
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.page-tabs a.active {
+  background: var(--surface);
+  color: var(--current);
+  font-weight: 600;
+}
+
+/* 有几条需要处理 */
+.nav-count {
+  display: inline-grid;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0 0.35rem;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-console-sidebar > .sheet-row > span { flex: 0 0 auto; }
+.admin-console-link:has(.nav-count) { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+
+.filter-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0 1.25rem 0.75rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.filter-notes .button { margin-left: -0.6rem; }
+
+.date-filter {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.date-filter input {
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 0.72rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---------- 订单详情 ---------- */
+.order-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+.order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.order-amount { font-size: var(--text-xl); line-height: 1.2; }
+.order-details > .field-hint { margin: 0; }
+.order-details > .detail-list { padding-top: 1.1rem; border-top: 1px solid var(--line); }
+
+@media (min-width: 900px) {
+  .order-details .detail-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* globals.css 里抽屉的分组不显示第一个小标题，这里要显示 */
+.drawer .order-details .settings-subsection {
+  gap: 0.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.drawer .order-details .settings-subsection > h3 {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.link-row > .button.subtle { margin-left: -0.6rem; }
+.link-row a { color: var(--link); }
+.link-row a:hover { text-decoration: underline; }
+
+.vouch-box {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: var(--radius-s);
+  background: var(--warning-soft);
+}
+
+/* 金额和积分不能从数字中间断开：看成两个数会出错。一行放不下时，这一项整个换到下一行 */
+.no-break { white-space: nowrap; }
+
+.admin-metric-strip { display: flex; flex-wrap: wrap; }
+.admin-metric-strip > div { flex: 1 1 9.5rem; min-width: min-content; }
+
+.admin-metric-strip strong {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* ---------- 异常通知 ---------- */
+.event-filter .segmented { flex: 0 1 20rem; }
+.event-filter select { flex: 0 1 9.5rem; }
+
+.event-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.event-head h3 { margin: 0; font-size: var(--text-md); }
+
+.event-advice {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-s);
+  background: var(--running-soft);
+  line-height: 1.6;
+}
+
+.event-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+@media (min-width: 1100px) {
+  .event-card .detail-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.event-card .detail-list > div { grid-template-columns: 9.5rem minmax(0, 1fr); }
+
+/* ---------- 支付设置 ---------- */
+.security-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.security-action .field-hint { flex: 1 1 18rem; }
+
+.address-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.address-row > span { color: var(--muted); }
+.address-row code { overflow-wrap: anywhere; user-select: all; }
+
+/* 出错的提示是红色。globals.css 里 .field > .field-hint 的灰色优先级更高 */
+.field > .field-hint.error-text { color: var(--danger); }
+
+.settings-subsection > :is(p, .field-hint) { margin: 0; }
+:is(.settings-subsection, .drawer .form-stack) .field-row { align-items: start; }
+
+/* 面板里的第一项，上面不用再画线 */
+.panel-body > .admin-setting-switch:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 遮住密钥，但不是密码框，见 RechargeSettings.tsx */
+.masked-input:not(:placeholder-shown) { -webkit-text-security: disc; }
+
+.method-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.method-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.method-row .check-row { min-height: var(--control-height); }
+.method-list + .button-row { align-items: center; }
+
+.change-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change-list li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.change-list li:first-child { border-top: 0; }
+
+.change-list small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.change-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.change-row > span { overflow-wrap: anywhere; }
+.change-row del { color: var(--muted); }
+.change-row ins { text-decoration: none; }
+
+/* ==================== 后台：卡密管理 ==================== */
+.card-code,
+.card-text,
+.secret-text {
+  font-family: "SF Mono", Consolas, "Cascadia Mono", monospace;
+}
+
+/* 点一下选中整张。放不下时在短横线后面折行，很长的一段也不会溢出 */
+.card-code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.card-code.large { font-size: var(--text-lg); line-height: 1.35; }
+
+.card-text {
+  min-height: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.secret-text {
+  display: block;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-s);
+  background: var(--fill);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.redeem-codes .cell-card { white-space: normal; }
+
+.card-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+[data-layout="table"] .card-cell { min-width: 15rem; }
+
+.card-pick { display: grid; flex: 0 0 auto; }
+[data-layout="table"] .redeem-codes .cell-user { min-width: 9.5rem; }
+
+.redeem-codes .cell-user :is(span, small),
+.redeem-batches .cell-user :is(span, small),
+.redeem-batches .cell-text :is(span, small),
+.redeem-logs .cell-user :is(span, small) {
+  max-width: 13rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:is(.redeem-codes, .redeem-batches, .redeem-logs) .table-stack { gap: 0; }
+/*
+ * 批次有七列三个按钮。1280 宽（带侧栏，表格约 940px）也要放得下，否则每批变成一张卡片，一屏只有两三批：
+ * 列距和按钮收紧，积分列的小字可以折行；来源的四个字不折行
+ */
+[data-layout="table"] .redeem-batches :is(th, td) { padding-inline: 0.5rem; }
+[data-layout="table"] .redeem-batches :is(th, td):first-child { padding-left: 0.75rem; }
+[data-layout="table"] .redeem-batches .cell-user { min-width: 8.5rem; }
+[data-layout="table"] .redeem-batches .cell-user span { white-space: nowrap; }
+[data-layout="table"] .redeem-batches .cell-text { min-width: 8.5rem; }
+[data-layout="table"] .redeem-batches .cell-credits small { min-width: 5rem; white-space: normal; }
+[data-layout="table"] .redeem-batches .cell-buttons .button { padding-inline: 0.65rem; }
+[data-layout="table"] .redeem-logs .cell-text { min-width: 14rem; width: 100%; }
+[data-layout="table"] .redeem-logs .cell-user { min-width: 11rem; }
+[data-layout="table"] .redeem-codes .cell-status { min-width: 9rem; }
+.redeem-calls .cell-result { white-space: normal; }
+
+.redeem-history {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.ledger-link {
+  color: var(--link);
+  font-size: var(--text-xs);
+}
+
+/* 手动添加时有问题的行 */
+.line-review {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.line-problems {
+  display: grid;
+  max-height: 18rem;
+  max-height: min(18rem, 45dvh); /* 有上百行时，下面的勾选框不能被推得太远 */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.line-problems li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.line-problems li:first-child { border-top: 0; }
+.line-problems li.must-fix > span:last-child { color: var(--danger); }
+
+/* 怀疑泄露：按顺序做的几步 */
+.leak-steps {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.leak-steps li > * { display: block; }
+.leak-steps li > span { color: var(--muted); line-height: 1.6; }
+
+.leak-steps li > .button {
+  display: inline-flex;
+  margin-top: 0.5rem;
+}
+
+/* ---------- 调整余额、新增账号的弹窗 ---------- */
+.admin-modal-grid { align-items: start; }
+.admin-modal-grid > .full-row { grid-column: 1 / -1; }
+.admin-modal-grid .action-message a { white-space: nowrap; }
+
+/* ==================== 窄屏 ==================== */
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  .app-shell:has(.recharge-page) { background: var(--backdrop); }
+}
+
+@media (max-width: 860px) {
+  .recharge-form {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 1.5rem;
+  }
+
+  .recharge-summary {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 640px), (max-width: 1023px) and (max-height: 500px) {
+  .dialog-actions .button { flex: 1 1 auto; }
+
+  .recharge-page { gap: 1rem; }
+  .recharge-page > .page-heading { margin-bottom: 0; }
+  .recharge-form,
+  .recharge-result,
+  .recharge-closed { padding: 0.25rem 0 0; }
+  .recharge-loading { padding-inline: 0; }
+  .recharge-records-note { margin-inline: 0; }
+  .recharge-summary .button { font-size: var(--text-md); }
+  .choice-grid { grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); }
+  .choice { padding-inline: 0.5rem; }
+
+  .recharge-result > .button-row .button { flex: 1 1 auto; }
+
+  .order-number .button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-block: -0.75rem;
+  }
+
+  .order-filter .admin-search-field .wrap-input {
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+  }
+
+  /* 点按区域不小于 44px */
+  .check-row,
+  .link-row a,
+  .filter-notes .button { min-height: 2.75rem; }
+
+  .link-row a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .topup-link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-block: -0.75rem;
+  }
+
+  .action-message a:not(.button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.6rem;
+  }
+
+  .admin-data-table.cards td.cell-buttons {
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 0.5rem;
+    padding-top: 0.6rem;
+  }
+
+  .admin-data-table.cards td.cell-buttons .button {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+
+  .admin-data-table.cards td.cell-code,
+  .admin-data-table.cards td .cell-code {
+    width: auto;
+    min-width: 0;
+    text-align: right;
+  }
+
+  /* 后台订单：谁、多少钱在最上面，然后是状态、时间 */
+  .admin-data-table.recharge-orders tbody tr {
+    display: grid;
+    grid-template-areas: "user amount" "status status" "ordered ordered" "paid paid" "buttons buttons";
+    grid-template-columns: minmax(0, 1fr) fit-content(50%); /* 支付方式的名称很长时，不能把用户名挤没 */
+    gap: 0.5rem 1rem;
+    align-items: start;
+  }
+
+  .admin-data-table.recharge-orders tbody td {
+    display: block;
+    padding: 0;
+  }
+
+  .admin-data-table.recharge-orders tbody td::before { display: none; }
+
+  .admin-data-table.cards.recharge-orders td > .table-stack {
+    width: auto;
+    font-size: var(--text-sm);
+  }
+
+  .recharge-orders .cell-user { grid-area: user; font-weight: 600; }
+  .recharge-orders .cell-user :is(span, small) { max-width: none; }
+
+  .recharge-orders .cell-amount {
+    grid-area: amount;
+    text-align: right;
+  }
+
+  .admin-data-table.recharge-orders .cell-amount strong { font-size: var(--text-md); }
+  .recharge-orders .cell-amount small { overflow-wrap: anywhere; white-space: normal; }
+  .recharge-orders .cell-status { grid-area: status; }
+
+  .recharge-orders :is(.cell-ordered, .cell-paid) span { color: var(--muted); font-size: var(--text-xs); }
+  .recharge-orders .cell-ordered { grid-area: ordered; }
+  .recharge-orders .cell-ordered span::before { content: "下单 "; }
+
+  .admin-data-table.cards.recharge-orders .cell-ordered .cell-code {
+    width: auto;
+    margin: 0;
+    text-align: left;
+  }
+
+  .recharge-orders .cell-paid { grid-area: paid; margin-top: -0.35rem; }
+  .recharge-orders .cell-paid .table-stack { display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
+  .recharge-orders .cell-paid small { margin: 0; }
+  .recharge-orders .cell-paid span::before { content: "到账 "; }
+  .admin-data-table.recharge-orders tbody td.cell-paid.is-empty { display: none; }
+
+  .admin-data-table.recharge-orders tbody td.cell-buttons {
+    display: flex;
+    grid-area: buttons;
+    padding: 0;
+  }
+
+  /* 卡密、批次、操作和调用记录 */
+  :is(.redeem-codes, .redeem-batches, .redeem-logs, .redeem-calls) td > :is(.table-stack, .badge-row) {
+    flex: 0 1 15rem;
+    width: auto;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  :is(.redeem-codes, .redeem-batches, .redeem-logs) :is(.cell-user, .cell-text) :is(span, small) { max-width: none; }
+
+  /* 每张卡密：整张在最上面，然后是状态和积分，其余小字 */
+  .admin-data-table.redeem-codes tbody tr {
+    display: grid;
+    grid-template-areas: "card card" "status amount" "used used" "source source" "buttons buttons";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    align-items: start;
+  }
+
+  .admin-data-table.cards.redeem-codes tbody td {
+    display: block;
+    padding: 0;
+  }
+
+  .admin-data-table.cards.redeem-codes tbody td::before { display: none; }
+  .redeem-codes .cell-card { grid-area: card; font-size: var(--text-md); }
+  .card-cell { gap: 0; min-width: 0; }
+  .redeem-codes .cell-status { grid-area: status; }
+  .redeem-codes .cell-amount { grid-area: amount; }
+  .redeem-codes .cell-used { grid-area: used; }
+  .redeem-codes .cell-source { grid-area: source; }
+  .admin-data-table.cards.redeem-codes td > .badge-row { justify-content: flex-start; }
+
+  .redeem-codes :is(.cell-used, .cell-source) .table-stack {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    text-align: left;
+  }
+
+  .redeem-codes :is(.cell-used, .cell-source) small { display: inline; margin: 0 0 0 0.4rem; font-size: inherit; }
+
+  .admin-data-table.cards.redeem-codes tbody td.cell-buttons {
+    display: flex;
+    grid-area: buttons;
+    padding-top: 0.35rem;
+  }
+
+  .card-pick {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 0 0 -0.7rem;
+    place-items: center;
+  }
+
+
+  .admin-data-table.cards :is(.redeem-logs, .redeem-batches) td.cell-text { min-width: 0; }
+
+  .line-problems li { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .line-problems li > span:last-child { grid-column: 1 / -1; }
+
+  .ledger-link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-block: -0.5rem;
+  }
+
+  /* 五个标签排不下一行时可以左右滑动，不折行 */
+  .page-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+
+  .page-tabs a {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    padding-inline: 0.35rem;
+    white-space: nowrap;
+  }
+
+  .filter-notes { padding-inline: 0; }
+
+  .drawer-content > .date-filter {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .drawer-content > .date-filter input {
+    width: 100%;
+    font-size: var(--text-md);
+  }
+
+  .event-card { padding-inline: 0; }
+  .event-card .button-row .button { flex: 1 1 auto; }
+
+  .event-filter .segmented,
+  .event-filter select { flex: 1 1 100%; }
+
+  .event-card .detail-list > div,
+  .detail-list > div { grid-template-columns: 6.5rem minmax(0, 1fr); }
+
+  .address-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .address-row > span { grid-column: 1 / -1; }
+
+  .method-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .method-row .icon-button {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .change-row { grid-template-columns: 5rem minmax(0, 1fr); }
+}
+
+/* 横屏手机：资金明细排成两列（见 globals.css），新增的一栏也横着排，不用滚动就能看到全部 */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .funds .disclosure-panel {
+    gap: 0.4rem 0.75rem;
+    padding-block: 0.85rem;
+  }
+
+  .funds-security {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.75rem;
+    align-items: center;
+    padding-top: 0.25rem;
+  }
+
+  .funds-security small { line-height: 1.35; }
+}
+
+/* 卡密列表：窄平板上一排放不下四项，按钮会压住状态，改成卡密和按钮一排，积分和状态一排 */
+@media (min-width: 641px) and (max-width: 820px) and (min-height: 501px) {
+  [data-layout="rows"] .admin-data-table.redeem-codes tbody tr {
+    grid-template-areas: "card buttons" "amount status" "used source";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* 最窄的手机：栏目标签一屏放得下，不用横着滑 */
+@media (max-width: 340px) {
+  .page-tabs a { padding-inline: 0.1rem; }
+}
+
+/* ==================== 邮件与验证码 ==================== */
+
+/* 输入框后面跟着一个按钮；放不下时按钮换到下一行 */
+.field-with-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.field-with-button .input { flex: 1 1 11rem; width: auto; min-width: 0; }
+.field-with-button .button { flex: 0 0 auto; min-width: 8.5rem; min-height: var(--control-height); font-variant-numeric: tabular-nums; }
+
+/* 面板里的第一段，上面不用画线 */
+.mail-first { padding-top: 0; border-top: 0; }
+
+.mail-server .field:has(#mail-port) .input { font-variant-numeric: tabular-nums; }
+
+.mail-switch { padding-inline: 0; }
+.mail-switch:has(input:disabled) strong { color: var(--muted); }
+
+/* ==================== 公告 ==================== */
+
+.notice-expires { max-width: 18rem; }
+
+.notice-preview { overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius-s); }
+.notice-preview > .notice-bar { border-bottom: 0; --notice-text: 16rem; }
+.notice-preview.dialog { display: grid; gap: 0.75rem; width: min(33rem, 100%); padding: 1.25rem; border-radius: var(--radius-m); }
+.notice-preview > h4 { margin: 0; font-size: var(--text-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.notice-preview ~ .button { justify-self: start; }

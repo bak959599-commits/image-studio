@@ -1,0 +1,192 @@
+/*
+ * 画布里面的样式；两侧面板和工作区布局仍在 app/globals.css。
+ * 库自带的样式都在 @layer xyflow 里，这里的普通规则一定能覆盖它。颜色只用全站变量，见 app/palette.css。
+ */
+.canvas-flow { width: 100%; height: 100%; }
+.canvas-flow:focus { outline: none; } /* 只用来接收快捷键，节点有自己的焦点框 */
+.canvas-stage > .canvas-flow { position: absolute; inset: 0; }
+
+.canvas-flow .react-flow {
+  /* 直接给颜色，不用库默认值里的 light-dark()，较旧的浏览器不认识它 */
+  color-scheme: inherit; /* 库会固定成浅色，便签里的滚动条要跟主题走 */
+  --xy-background-color: var(--backdrop);
+  --xy-background-pattern-color: var(--line-strong);
+  --xy-edge-stroke: var(--accent);
+  --xy-edge-stroke-width: 2.2;
+  --xy-edge-stroke-selected: var(--ink);
+  --xy-connectionline-stroke: var(--accent);
+  --xy-handle-background-color: var(--accent);
+  --xy-handle-border-color: var(--surface);
+  --xy-selection-background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  --xy-selection-border: 1px solid var(--accent);
+  --xy-resize-background-color: var(--accent);
+  --xy-minimap-background-color: var(--surface);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--backdrop) 65%, transparent);
+  --xy-attribution-background-color: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+/* 框选后库会盖一个大矩形，挡住下面节点的单击和右键。让鼠标穿过去，拖任意一个选中的节点仍会整体移动 */
+.canvas-flow .react-flow__nodesselection-rect { pointer-events: none; }
+.canvas-flow .react-flow__node { border-radius: var(--radius-m); -webkit-touch-callout: none; }
+.canvas-flow .react-flow__node.selected { box-shadow: 0 0 0 2px var(--accent); }
+.canvas-flow .react-flow__node:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.canvas-flow .react-flow__minimap { overflow: hidden; border-radius: var(--radius-s); box-shadow: 0 0 0 1px var(--line); }
+/* 库的署名链接保留原样，只固定成浅灰：站内 a 的颜色规则会把它变成正文黑色 */
+.canvas-flow .react-flow__attribution a { color: var(--faint); }
+
+/* 连接点平时不显眼；能点到的范围比看到的大 */
+.canvas-flow .react-flow__handle { width: 12px; height: 12px; opacity: 0; transition: opacity 120ms ease; }
+.canvas-flow .react-flow__handle::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
+.canvas-flow :is(.react-flow__node:hover, .react-flow__node.selected) > .react-flow__handle,
+.canvas-flow .react-flow__handle.connectingfrom,
+.canvas-flow:has(.react-flow__connection) .react-flow__handle { opacity: 1; }
+.canvas-flow .react-flow__resize-control.handle { width: 10px; height: 10px; border-radius: 3px; }
+.canvas-flow.multiple .react-flow__resize-control { display: none; } /* 多选时每个节点都冒出控制点，太乱 */
+
+.canvas-flow .canvas-workflow-node,
+.canvas-flow .canvas-generation-placeholder { width: 100%; height: 100%; background: var(--surface); }
+.canvas-image { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--fill-strong); object-fit: contain; pointer-events: none; }
+.canvas-image-missing { display: grid; width: 100%; height: 100%; place-items: center; padding: 1rem; border: 1px dashed var(--line-strong); border-radius: inherit; background: var(--surface); color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.canvas-image-badge { position: absolute; left: 0.5rem; top: 0.5rem; padding: 0.1rem 0.5rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font-size: var(--text-xs); pointer-events: none; }
+.canvas-image-open { position: absolute; right: 0.5rem; top: 0.5rem; display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
+.canvas-node-lock { position: absolute; left: -0.5rem; top: -0.5rem; z-index: 1; display: grid; width: 1.4rem; height: 1.4rem; place-items: center; border-radius: 50%; background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--line-strong); }
+
+.canvas-note { width: 100%; height: 100%; overflow: hidden; border: 1px solid var(--line-strong); border-radius: inherit; background: var(--surface); }
+.canvas-note :is(p, textarea) { width: 100%; height: 100%; margin: 0; padding: 0.75rem 0.85rem; overflow: auto; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.canvas-note textarea { display: block; resize: none; outline: none; }
+
+/* 分组框整块不接鼠标，框里的空白仍可平移和框选；只有标题栏和调整大小的控制点接 */
+.canvas-flow .react-flow__node-frame { z-index: 2 !important; pointer-events: none !important; } /* 其他节点都是 1，标题要在它们上面；库把层级写在元素上，只能这样盖过 */
+.canvas-flow .react-flow__node-frame.selected { z-index: 3 !important; } /* 连着加两个，位置一样：新加的在上面 */
+.canvas-flow :is(.canvas-frame-title, .react-flow__node-frame .react-flow__resize-control, .canvas-frame .react-flow__resize-control) { pointer-events: all; }
+.canvas-frame { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-m); box-shadow: inset 0 0 0 1px var(--line-strong); background: color-mix(in srgb, var(--accent) 4%, transparent); } /* 边框用阴影画：用 border 的话，四条能拉动的边会往里缩 1 像素 */
+.canvas-flow .react-flow__node-frame .react-flow__resize-control { z-index: 1; } /* 左上角的控制点不被放大的标题盖住 */
+.canvas-frame-title { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 0.4rem; padding: 0.55rem 0.9rem; border-radius: inherit; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--muted); transform-origin: 0 0; }
+.canvas-frame-title strong { overflow: hidden; color: var(--ink); font-size: var(--text-md); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-frame-title input { min-width: 0; padding: 0.1rem 0.4rem; border: 1px solid var(--accent); border-radius: var(--radius-s); background: var(--surface); font: inherit; font-weight: 600; }
+
+.canvas-flow .canvas-edge { stroke-linecap: round; }
+.canvas-flow .canvas-edge.reference { stroke-dasharray: 7 6; }
+.canvas-flow .canvas-edge.draft { stroke: var(--faint); stroke-dasharray: 8 7; }
+.canvas-flow .canvas-edge.relation { stroke: var(--faint); }
+.canvas-flow .react-flow__edge.selected .canvas-edge { stroke: var(--ink); }
+.canvas-flow .react-flow__edge-textbg { fill: var(--surface); }
+.canvas-flow .react-flow__edge-text { fill: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.canvas-guide { position: absolute; z-index: 10; background: var(--accent); pointer-events: none; }
+.canvas-guide.x { width: 1px; }
+.canvas-guide.y { height: 1px; }
+
+/* ---------- 浮在画布上的工具 ---------- */
+.canvas-tools,
+.canvas-selection-bar,
+.canvas-menu,
+.canvas-pages-current { border: 0; border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--elevation); }
+.canvas-tools,
+.canvas-selection-bar { position: absolute; left: 50%; z-index: 6; display: flex; width: max-content; max-width: calc(100% - 1rem); align-items: center; gap: 0.15rem; padding: 0.25rem; transform: translateX(-50%); }
+.canvas-tools { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+.canvas-selection-bar { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+.canvas-selection-bar > span { padding: 0 0.6rem; color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+.canvas-tools .icon-button,
+.canvas-selection-bar .icon-button { width: 2.25rem; min-height: 2.25rem; border-radius: var(--radius-s); color: var(--ink); }
+.canvas-tools .icon-button.active { background: var(--current-soft); color: var(--current); }
+.canvas-tools i { width: 1px; height: 1.25rem; margin: 0 0.25rem; background: var(--line-strong); }
+
+.canvas-pages { position: absolute; left: 0.75rem; top: 0.75rem; z-index: 7; }
+.canvas-pages-current { display: inline-flex; max-width: 14rem; min-height: 2.25rem; align-items: center; gap: 0.35rem; padding: 0 0.8rem; color: var(--ink); font-size: var(--text-sm); }
+.canvas-pages-current span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-menu { position: absolute; z-index: 8; display: grid; width: max-content; min-width: 12rem; max-width: 20rem; padding: 0.3rem; overflow-y: auto; overscroll-behavior: contain; }
+.canvas-menu button:is([role="menuitem"], [role="menuitemradio"]) { display: flex; min-width: 0; min-height: 2.1rem; align-items: center; gap: 0.6rem; padding: 0.25rem 0.6rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); font-size: var(--text-sm); text-align: left; }
+.canvas-menu button:is(:hover, :focus-visible):not(:disabled) { background: var(--fill-strong); outline: none; }
+.canvas-menu button.danger { color: var(--danger); }
+.canvas-menu button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-menu :is(kbd, small) { color: var(--muted); font-family: inherit; font-size: var(--text-xs); white-space: nowrap; }
+.canvas-page-list { top: 2.6rem; width: 18rem; max-height: min(24rem, 60vh); overflow: auto; }
+.canvas-page-row { display: flex; align-items: center; border-radius: var(--radius-s); }
+.canvas-page-row > :first-child { flex: 1; }
+.canvas-page-row.active { background: var(--current-soft); }
+.canvas-page-row .icon-button { width: 2rem; min-height: 2rem; }
+
+/*
+ * 画布下方的工具条要在窗口里看得见。高度给整个中间这一栏，不给画布本身：
+ * 上方出现提示条时由画布让出高度，不把工具条往下挤；矮窗口（例如 1280×720）里也跟着变矮。
+ */
+.canvas-workspace > .canvas-stage-shell { min-height: calc(clamp(18rem, 100dvh - 10.5rem, 38rem) + 4rem); }
+.canvas-stage-shell > .canvas-stage,
+.canvas-stage-shell .canvas-loading { min-height: 14rem; }
+@media (max-width: 640px), (max-width: 1023px) and (max-height: 500px) {
+  .canvas-workspace > .canvas-stage-shell { min-height: calc(max(60dvh, 26rem) + 6.75rem); }
+}
+
+/* 两栏时整页会滚动，页头下面多出一条提示（例如外壳的“登录已经过期”）就把画布往下推：有这条提示时少占它那么高 */
+@media (min-width: 641px) and (max-width: 1180px) {
+  .app-shell:has(> .topbar + :not(.main-content)) .canvas-workspace { --notice: 3.75rem; }
+  .app-shell:has(> .notice-bar + .session-expired) .canvas-workspace { --notice: 7.5rem; } /* 站点公告和“登录已经过期”同时出现 */
+  .app-shell:has(.canvas-workspace) > .notice-bar { --notice-text: 10rem; }
+  .app-shell:has(> .notice-bar .expanded) .canvas-workspace { --notice: 11.5rem; }
+  .canvas-workspace > .canvas-stage-shell { min-height: calc(clamp(18rem, 100dvh - 10.5rem - var(--notice, 0rem), 38rem) + 4rem); }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .canvas-workspace > .canvas-asset-panel { max-height: calc(100dvh - 6.25rem - var(--notice, 0rem)); }
+}
+
+/* 三栏时和工作台一样占满窗口，整页不滚动：页头下面再多出一条提示（例如外壳的“登录已经过期”），也由这里让出高度 */
+@media (min-width: 1181px) {
+  .app-shell:has(.canvas-workspace) { display: flex; flex-direction: column; height: 100dvh; }
+  .app-shell > .main-content:has(.canvas-workspace) { flex: 1 1 auto; min-height: 0; }
+  .main-content > .canvas-workspace { grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 24rem; }
+  .canvas-workspace > :is(.canvas-asset-panel, .canvas-generate-panel) { max-height: none; }
+  .canvas-workspace > .canvas-stage-shell { min-height: 0; }
+  /* 窗口较矮时再让出一点，展开的公告也不能把画布下方的工具条挤到窗口外面 */
+  .app-shell:has(.canvas-workspace) > .notice-bar { --notice-text: max(6rem, min(50dvh, 100dvh - 33rem)); }
+  .app-shell:has(> .notice-bar) .canvas-workspace { min-height: 18rem; }
+}
+
+.canvas-generate-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.canvas-generate-summary > span { color: var(--mode); font-weight: 600; }
+.canvas-generate-summary img { width: 1.75rem; height: 1.75rem; border-radius: var(--radius-s); object-fit: cover; }
+.canvas-generate-button[aria-disabled="true"] { background: var(--fill); color: var(--muted); cursor: not-allowed; }
+.canvas-generate-button:not([aria-disabled="true"]) svg { animation: none; } /* globals.css 让第一个图标一直转，只有提交时该转 */
+.canvas-node-actions .button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.canvas-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 1rem; background: var(--warning-soft); color: var(--ink); font-size: var(--text-sm); line-height: 1.5; }
+.canvas-banner p { flex: 1 1 18rem; margin: 0; overflow-wrap: anywhere; }
+.canvas-banner > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.canvas-banner > .canvas-banner-away { position: fixed; top: calc(env(safe-area-inset-top) + 4rem); left: 50%; z-index: 89; display: flex; width: max-content; max-width: calc(100vw - 2rem); min-height: 2.75rem; align-items: center; gap: 0.75rem; padding: 0.4rem 0.9rem; border: 0; border-radius: var(--radius-m); background: var(--warning-soft); box-shadow: var(--elevation); color: var(--ink); font-size: var(--text-sm); line-height: 1.4; text-align: left; transform: translateX(-50%); }
+.canvas-banner-away strong { flex: 0 0 auto; color: var(--accent); font-weight: 600; }
+.canvas-workspace:has(.canvas-banner-away) > .canvas-toasts { top: calc(env(safe-area-inset-top) + 8rem); }
+.canvas-stage-shell:has(.canvas-banner) { grid-template-rows: auto auto minmax(0, 1fr); }
+.canvas-problem { display: grid; max-width: 26rem; justify-items: center; gap: 0.6rem; padding: 1.25rem; color: var(--ink); text-align: center; }
+.canvas-problem > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.canvas-problem p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
+
+/* 几条提示叠在一起，不互相盖住；位置和 .canvas-toast 原来的一样 */
+.canvas-toasts { position: fixed; top: calc(env(safe-area-inset-top) + 4.25rem); left: 50%; z-index: 90; display: grid; justify-items: center; gap: 0.5rem; transform: translateX(-50%); pointer-events: none; }
+.canvas-toasts .canvas-toast { position: static; transform: none; }
+.canvas-toast.closable { display: flex; align-items: center; gap: 0.6rem; pointer-events: auto; }
+.canvas-toast.closable .icon-button { width: 1.9rem; min-height: 1.9rem; }
+.canvas-toast.closable .button { flex: 0 0 auto; }
+
+@media (pointer: coarse) {
+  /* 只放大能点到的范围，而且只往节点外面放：手指按在节点边上是要拖动节点，不是拉线。圆点一半在节点里面，自己不接触摸。6px 是 CanvasStage 里 handleSize 的一半 */
+  .canvas-flow .react-flow__node > .react-flow__handle { pointer-events: none; }
+  .canvas-flow .react-flow__node > .react-flow__handle::after { inset: -16px 6px -16px -22px; pointer-events: auto; }
+  .canvas-flow .react-flow__node > .react-flow__handle-right::after { inset: -16px -22px -16px 6px; }
+  .canvas-flow .react-flow__resize-control.handle { width: 18px; height: 18px; }
+  .canvas-tools .icon-button,
+  .canvas-selection-bar .icon-button { width: 2.6rem; min-height: 2.75rem; }
+  .canvas-menu button:is([role="menuitem"], [role="menuitemradio"]) { min-height: 2.75rem; }
+  .canvas-page-row { gap: 0.35rem; }
+  .canvas-page-row .icon-button,
+  .canvas-toast.closable .icon-button { width: 2.75rem; min-height: 2.75rem; }
+  /* 小于 16 像素时，iPhone 点进输入框会把整个页面放大。便签平时显示的字也一样大，点进去改时才不跳 */
+  .canvas-workspace :is(input, textarea, select),
+  .canvas-workspace .canvas-note :is(p, textarea) { font-size: 16px; }
+}
+
+/* 手机上放得下全部按钮：放不下时按钮一起变窄，360 宽时约 34 像素 */
+@media (max-width: 480px) {
+  .canvas-tools .icon-button,
+  .canvas-selection-bar .icon-button { flex: 0 1 auto; width: 2.35rem; min-width: 1.6rem; padding-inline: 0; }
+  .canvas-tools i { margin: 0 0.05rem; }
+  .canvas-selection-bar > span:not(.canvas-line-label) { display: none; }
+}

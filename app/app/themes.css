@@ -1,0 +1,177 @@
+/*
+  颜色主题。排在 palette.css 后面加载。默认的蓝色就是 globals.css 和 palette.css 里的值，这里只写其他主题与它不同的地方。
+
+  - 主题由 <html data-theme> 决定：app/layout.tsx 按 cookie 写好，components/ThemePicker.tsx 切换。清单在 lib/themes.ts。
+  - 新增一个浅色主题：在清单里加一项，照着“紫色”写一段，再加一个色块。tests/themes.test.ts 会检查对比度、
+    变量有没有写全、同一个菜单里的栏目色会不会太像。
+  - 新界面不用管主题：颜色只用变量（规则见 palette.css 开头），就会自动适配。只有这里能写 data-theme，别处不要按主题写规则。
+
+  主题改的是“品牌色”：主按钮、链接、当前选中、焦点框、工作台和积分的栏目色、登录页底色。
+  浅色主题都不改状态色：成功是绿、进行中和一般提示是蓝、待处理是琥珀、失败是红，所以换主题以后“生成中”仍是蓝色，不是漏改。
+  主题色和状态色靠形状分开：主题色是实色的按钮、线条和没有圆点的浅底，状态是带圆点的小胶囊。色相也尽量错开，见各主题的说明。
+  栏目色固定不变，只有一种例外：和主题的主色分不开的那一个栏目（色差 CIEDE2000 不到 9.5），换成默认主题让出来的蓝色。
+*/
+
+/* ==================== 主题选择里的色块：各主题的主色 ==================== */
+[data-swatch="blue"] { background: #0071e3; }
+[data-swatch="violet"] { background: #8d33de; }
+[data-swatch="green"] { background: #007b62; }
+[data-swatch="orange"] { background: #bb4b00; }
+[data-swatch="pink"] { background: #d11a8c; }
+[data-swatch="graphite"] { background: #394351; }
+[data-swatch="dark"] { background: linear-gradient(135deg, #101012 50%, #4a4a51 50%); }
+
+/* ==================== 紫色：就是历史记录原来的紫，两者对调 ==================== */
+:root[data-theme="violet"] {
+  --accent: #8d33de;
+  --primary-hover: #7922c6;
+  --link: #7922c6;
+  --current: #7922c6;
+  --current-soft: #f4ebfe;
+  --focus-ring: rgba(141, 51, 222, 0.28);
+  --login-page: #f8f2ff;
+  --area-brand-soft: #f5eefe;
+  --check-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none'%3E%3Crect x='11' y='11' width='22' height='22' rx='6' fill='%238d33de'/%3E%3Cpath d='m17 22.5 3.5 3.5 6.5-7.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --mode-text: #0b62c4; /* 原来的紫会和链接混在一起 */
+}
+
+:root[data-theme="violet"] [data-area="history"] { --area: #0071e3; --area-soft: #e6f1fe; }
+
+/* ==================== 绿色：偏青，和“成功”的正绿、支付设置的草绿、画布的青色都分得开 ==================== */
+:root[data-theme="green"] {
+  --accent: #007b62;
+  --primary-hover: #006853;
+  --link: #006853;
+  --current: #006853;
+  --current-soft: #dbf4ed;
+  --focus-ring: rgba(0, 123, 98, 0.28);
+  --login-page: #eaf7f3;
+  --area-brand-soft: #e2f5ef;
+  --check-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none'%3E%3Crect x='11' y='11' width='22' height='22' rx='6' fill='%23007b62'/%3E%3Cpath d='m17 22.5 3.5 3.5 6.5-7.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ==================== 橙色：偏红的深橙，和“待处理”的琥珀色分开；浅底是桃色，不是米黄 ==================== */
+:root[data-theme="orange"] {
+  --accent: #bb4b00;
+  --primary-hover: #a14000;
+  --link: #a54200;
+  --current: #a54200;
+  --current-soft: #feeae1;
+  --focus-ring: rgba(187, 75, 0, 0.28);
+  --login-page: #fff3ed;
+  --area-brand-soft: #feeee6;
+  --check-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none'%3E%3Crect x='11' y='11' width='22' height='22' rx='6' fill='%23bb4b00'/%3E%3Cpath d='m17 22.5 3.5 3.5 6.5-7.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --source-codex: #0b62c4; /* 原来的橙色会和链接混在一起 */
+}
+
+:root[data-theme="orange"] [data-area="cases"],
+:root[data-theme="orange"] [data-area="overview"] { --area: #0071e3; --area-soft: #e6f1fe; }
+
+/* ==================== 粉色：偏洋红，和“失败”的正红分开 ==================== */
+:root[data-theme="pink"] {
+  --accent: #d11a8c;
+  --primary-hover: #b50b78;
+  --link: #b50b78;
+  --current: #b50b78;
+  --current-soft: #fee8f3;
+  --focus-ring: rgba(209, 26, 140, 0.28);
+  --login-page: #fef1f8;
+  --area-brand-soft: #feedf6;
+  --check-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none'%3E%3Crect x='11' y='11' width='22' height='22' rx='6' fill='%23d11a8c'/%3E%3Cpath d='m17 22.5 3.5 3.5 6.5-7.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --mode-image: #0b62c4; /* 原来的玫红会和链接混在一起 */
+}
+
+:root[data-theme="pink"] [data-area="templates"],
+:root[data-theme="pink"] [data-area="models"] { --area: #0071e3; --area-soft: #e6f1fe; }
+
+/* ==================== 石墨：没有彩度的深灰。链接带一点钢蓝，才和正文分得开 ==================== */
+:root[data-theme="graphite"] {
+  --accent: #394351;
+  --primary-hover: #28303b;
+  --link: #3a5573;
+  --current: #2f3a48;
+  --current-soft: #e9edf4;
+  --focus-ring: rgba(57, 67, 81, 0.28);
+  --login-page: #eff1f5;
+  --area-brand-soft: #ebeef3;
+  --check-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none'%3E%3Crect x='11' y='11' width='22' height='22' rx='6' fill='%23394351'/%3E%3Cpath d='m17 22.5 3.5 3.5 6.5-7.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="graphite"] [data-area="admin"],
+:root[data-theme="graphite"] [data-area="settings"] { --area: #0071e3; --area-soft: #e6f1fe; }
+
+/* ==================== 深色 ====================
+   要去掉深色主题：删掉从这里到文件末尾的内容、上面 dark 那个色块、lib/themes.ts 清单里的一项。
+   层次和浅色主题相反：页面最深，卡片浅一点，卡片里的按钮和输入区再浅一点。 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---------- 底色和文字 ---------- */
+  --bg: #161618;
+  --backdrop: #101012;
+  --surface: #1f1f22;
+  --fill: #2b2b2f;
+  --fill-strong: #39393e;
+  --row-tint: #26262a;
+  --ink: #f2f2f5;
+  --muted: #a9a9b1;
+  --faint: #8a8a91;
+  --line: #34343a;
+  --line-strong: #4a4a51;
+  --field-line: #7f7f87;
+  --surface-inverse: #0a0a0c; /* 命令和日志：比卡片更深的一块，不是反过来的白底 */
+  --ink-inverse: #f2f2f5;
+  --topbar: rgba(22, 22, 24, 0.86);
+  --bar: rgba(31, 31, 34, 0.94);
+  --over-image: rgba(31, 31, 34, 0.9);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrollbar: #5a5a62;
+  --elevation: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 40px rgba(0, 0, 0, 0.6);
+  --shimmer: rgba(255, 255, 255, 0.1);
+  --on-page: rgba(255, 255, 255, 0.12);
+  --on-page-hover: rgba(255, 255, 255, 0.2);
+  --check-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='%231f1f22'%3E%3Crect x='12' y='12' width='20' height='20' rx='5' stroke='%238a8a91' stroke-width='1.5'/%3E%3C/svg%3E");
+
+  /* ---------- 主色：按钮仍是蓝底白字，线条、图标和链接要亮一些 ---------- */
+  --accent: #3d9bff;
+  --primary: #0071e3;
+  --link: #64b1ff;
+  --current: #64b1ff;
+  --current-soft: #15304d;
+  --focus-ring: rgba(61, 155, 255, 0.4);
+  --login-page: #0e1722;
+
+  /* ---------- 状态：含义不变，换成深底浅字 ---------- */
+  --success: #63d483;
+  --success-soft: #15311f;
+  --running: #7cbcff;
+  --running-soft: #14304c;
+  --warning: #f2b85c;
+  --warning-soft: #38290f;
+  --danger: #ff8f8a;
+  --danger-soft: #42191b;
+  --idle: #b6b6bd;
+  --idle-soft: #303035;
+
+  --mode-text: #bca4ff;
+  --mode-image: #ff94c4;
+  --source-official: #5cc8da;
+  --source-codex: #f0a273;
+  --category: #aeb0ff;
+
+  --map-image: #2aa3b8;
+  --map-slot: #5a5a62;
+  --map-note: #c9a93f;
+
+  --area-ink-share: 45%;
+  --area-ink-mix: white;
+}
+
+/* 找不到页面时，Next 自带的说明页会把 body 设成白底黑字 */
+:root[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* 栏目的方块和导航项不变，标题区换成同色的深底 */
+:root[data-theme="dark"] [data-area] { --area-soft: color-mix(in srgb, var(--area) 20%, var(--bg)); }

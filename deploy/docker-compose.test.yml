@@ -1,0 +1,89 @@
+# 一次性测试环境：网站 -> 网关(LiteLLM) -> 模拟上游，全部用临时数据，不接触任何真实渠道。
+# 在服务器的 /opt/imgsite/deploy 下运行，见 deploy/smoke.sh。
+name: imgsite-test
+
+services:
+  mock:
+    image: node:25-bookworm-slim
+    command: ["node", "/mock/mock-image-server.mjs", "4010"]
+    environment:
+      MOCK_HOST: "0.0.0.0"
+      MOCK_MODEL_INFO: "${MOCK_MODEL_INFO:-}"
+    volumes:
+      - ../app/scripts/mock-image-server.mjs:/mock/mock-image-server.mjs:ro
+    networks: [imgsite-test]
+
+  # 模拟的易支付网关，不会产生真实付款
+  epay:
+    image: node:25-bookworm-slim
+    command: ["node", "/mock/mock-epay-gateway.mjs", "4020"]
+    environment:
+      MOCK_HOST: "0.0.0.0"
+    volumes:
+      - ../app/scripts/mock-epay-gateway.mjs:/mock/mock-epay-gateway.mjs:ro
+    networks: [imgsite-test]
+
+  # 假的发信服务器，收到的邮件只留在内存里
+  smtp:
+    image: node:25-bookworm-slim
+    command: ["node", "/mock/mock-smtp-server.mjs", "2525", "4030"]
+    environment:
+      MOCK_HOST: "0.0.0.0"
+    volumes:
+      - ../app/scripts/mock-smtp-server.mjs:/mock/mock-smtp-server.mjs:ro
+    networks: [imgsite-test]
+
+  gateway:
+    build: ../gateway
+    environment:
+      # 仅用于这套一次性测试环境的假密钥
+      LITELLM_MASTER_KEY: "sk-smoke-test-0123456789abcdef"
+      COMPAT_1_BASE_URL: "http://mock:4010/v1"
+      COMPAT_1_API_KEY: "mock-key"
+      COMPAT_1_MODELS: "gpt-image-1.5,gemini-3-pro-image,flux-1.1-pro,seedream-4.5"
+      COMPAT_1_PREFIX: "relay"
+    ports:
+      - "127.0.0.1:4001:4000"
+    networks: [imgsite-test]
+
+  app:
+    build: ../app
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      IMAGE_API_BASE_URL: "http://gateway:4000/v1"
+      IMAGE_API_KEY: "sk-smoke-test-0123456789abcdef"
+      ADMIN_BOOTSTRAP_TOKEN: "${TEST_BOOTSTRAP_TOKEN:?}"
+      # 模拟支付网关通过容器网络访问这个地址发送通知
+      APP_BASE_URL: "http://app:3000"
+      SESSION_COOKIE_SECURE: "false"
+      DATABASE_URL: "file:/app/data/app.db"
+      IMAGE_STORAGE_DIR: "/app/data/images"
+      IMAGE_REQUEST_TIMEOUT_MS: "120000"
+    volumes:
+      - testdata:/app/data
+    ports:
+      - "127.0.0.1:3181:3000"
+    networks: [imgsite-test]
+
+  smoke:
+    image: node:25-bookworm-slim
+    profiles: ["smoke"]
+    command: ["node", "/src/smoke-test.mjs"]
+    environment:
+      BASE_URL: "http://app:3000"
+      ADMIN_BOOTSTRAP_TOKEN: "${TEST_BOOTSTRAP_TOKEN:?}"
+      MOCK_URL: "http://mock:4010"
+      MOCK_EPAY_URL: "http://epay:4020"
+      MOCK_SMTP_URL: "http://smtp:4030"
+    volumes:
+      - ../app/scripts/smoke-test.mjs:/src/smoke-test.mjs:ro
+    networks: [imgsite-test]
+
+volumes:
+  testdata:
+
+networks:
+  imgsite-test:
+    driver: bridge

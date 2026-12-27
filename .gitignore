@@ -1,0 +1,27 @@
+# 依赖和构建产物
+node_modules/
+.next/
+.next.*/
+*.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+.DS_Store
+
+# 密钥和只在自己电脑上用的配置
+.env
+.env.*
+!.env.example
+deploy/gateway.env
+deploy/deploy.local.env
+
+# 数据
+deploy/data/
+app/data/app.db
+app/data/app.db-*
+app/data/images/*
+!app/data/images/.gitkeep
+app/backups/*
+!app/backups/.gitkeep

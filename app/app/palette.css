@@ -1,0 +1,503 @@
+/*
+  全站配色。排在 globals.css 后面加载；字号、间距、圆角、边线在 globals.css，这里只管颜色，以及给色块让出的少量间距。
+  这里的值是默认的蓝色主题；其他主题在 themes.css 里换掉其中一部分变量。
+
+  取色规则
+  1. 颜色只用下面的变量，不在规则里另写色值。新界面先找有没有同样含义的变量，没有再加。
+  2. 同一种含义全站用同一个颜色，颜色只是辅助，旁边必须有文字。
+  3. 状态和栏目靠形状区分：状态永远是“浅底 + 深字”的小胶囊；栏目永远是“实色底 + 白图标”的方块、实色的当前导航项，
+     或标题区的一条浅色。不要把栏目色用在状态上，也不要把状态色用作栏目底色。
+  4. 主按钮只有一种：主题色底、白字（.button.primary）。不要给按钮用栏目色或状态色；删除等危险操作是红字（.button.danger）。
+  5. 卡片用 --surface，页面用 --bg 或 --backdrop，都不用渐变。表单标签、说明文字、时间和用时、金额明细不上色。
+
+  怎样写才能自动适配所有主题（包括深色）
+    - 不写色值，也不写 white、black：深色主题里它们不会跟着变。按用途选变量：
+        文字 --ink、--muted；实色底（主题色、栏目色）上的字和图标 --on-color
+        页面 --bg；卡片后面的灰底、画布 --backdrop；卡片、弹窗、菜单、输入框 --surface；卡片里的按钮、灰块、停留时的底 --fill、--fill-strong
+        边线 --line、--line-strong；输入框边线 --field-line；浮层阴影 --elevation；弹层后面的遮罩 --scrim
+        主按钮、开关打开 --primary；选中的线条、焦点、图标 --accent；链接和文字按钮 --link；当前选中 --current 配 --current-soft
+      --backdrop 和 --fill 在浅色主题里一样，在深色主题里一个比卡片深、一个比卡片浅，要按用途选。
+    - 例外只有压在图片上的说明：黑色半透明底、白字，图片不随主题变，它也不变。
+    - 组件里的颜色（SVG、第三方库的 props）写 "var(--accent)" 这样的字符串，不写色值。写在 data: 图片里的颜色用不了变量，
+      要整张图做成一个变量，像 --check-on。
+    - 不要按主题写规则（data-theme 只出现在 themes.css）。新增变量时，这里给默认值，再看深色主题要不要换。
+
+  状态：组件里用 .badge 加类名即可，不需要另写样式
+    到账、完成、可用、已配置、成功提示   --success   <span className="badge success">；浮动提示（toast）除外，只有出错时是红色
+    进行中（生成、处理、确认中）         --running   <span className="badge"><span className="status-dot processing" />
+    待处理（排队、待支付、需要留意）     --warning   <span className="badge warning">
+    失败、已禁用、缺少必填项、连接中断   --danger    <span className="badge danger">；行内文字用 .error-text 或 .toast-line.error
+    已停止、已关闭、已过期、一般说明     --idle      <span className="badge neutral">
+    例：充值订单 待支付 warning，确认中 processing，已到账 success，已关闭或过期 neutral，支付失败 danger，已退款 neutral。
+    状态色不跟主题走，浅色主题里都一样，“进行中”和一般提示总是蓝色；深色主题只是换成深底浅字。
+    金额：增加用 --success（.ledger-amount.positive），减少用正文色；可用的积分和余额用 --current（data-tone="credit"）。
+
+  当前选中：--current（文字）和 --current-soft（底色）。选中的筛选、选中的一行、分段控件、用户自己的提示词。
+
+  栏目色：给标题区加 data-area，标题前放 <AreaIcon area="..." />（components/tone.tsx），颜色在下面“栏目色”里登记。
+    一个栏目的导航、标题区、图标用同一个颜色。颜色可以在前台和后台重复使用，但同时出现在一个菜单里的栏目不能相同。
+    工作台、参数和积分用主题色，其他栏目固定不变；和某个主题的主题色分不开的那个栏目，在 themes.css 里换成蓝色。
+    筛选、批量操作、选择选项这类弹层只是当前页面里的一步操作，不是栏目，标题不放图标。
+    充值（topup）属于积分，与“消费记录、积分流水”同为主题色。
+    后台支付设置（payments）用草绿；后台菜单里其余七种颜色都已占用。它与“成功”的绿不是一个颜色，只能用于图标方块和标题区。
+    后台卡密管理（cards）用紫红，在历史的紫和模型的玫红之间，比两者都深。用户兑换卡密在充值页里，仍用主题色。
+*/
+
+:root {
+  /* ---------- 当前选中、可用的积分 ---------- */
+  --current: #0066cc;
+  --current-soft: #e3effe;
+  --accent-soft: var(--current-soft);
+
+  /* ---------- 状态 ---------- */
+  --success: #1a7237;
+  --success-soft: #e6f6ea;
+  --running: #0058b0;
+  --running-soft: #e4f0fd;
+  --warning: #875200;
+  --warning-soft: #fdf0d9;
+  --danger: #c0222b;
+  --danger-soft: #fdeaeb;
+  --idle: #5f5f66;
+  --idle-soft: #f0f0f3;
+
+  /* ---------- 生成方式 ---------- */
+  --mode-text: #6b3fd4;
+  --mode-image: #b8266f;
+
+  /* ---------- 渠道来源：只给两个主要渠道固定颜色，其余用灰色，见 components/tone.tsx ---------- */
+  --source-official: #0c7285;
+  --source-codex: #a34a12;
+
+  /* ---------- 分类标签：模板分类、案例分类、灵感场景 ---------- */
+  --category: #4f52c9;
+
+  /* ---------- 画布小地图里的图片、等图的位置、便签；任务用 --accent，分组框用 --fill-strong ---------- */
+  --map-image: #0a7c90;
+  --map-slot: #c7c7cc;
+  --map-note: #e0c25a;
+
+  /* ---------- 有颜色的底上的次要按钮 ---------- */
+  --on-page: rgba(255, 255, 255, 0.78);
+  --on-page-hover: #ffffff;
+
+  --login-page: #ebf4fe;
+
+  /* ---------- 栏目色里跟主题走的部分 ---------- */
+  --area-brand: var(--primary);
+  --area-brand-soft: #e6f1fe;
+  --area-ink-share: 82%;
+  --area-ink-mix: black;
+
+  --shimmer: rgba(255, 255, 255, 0.75);
+
+  /* 栏目图标方块的圆角，和大小成比例。这是图标专用的例外：方块只有 22–44px，用 10px 会接近圆形。其他元素仍用 --radius-* */
+  --radius-tile: 27%;
+}
+
+/* ---------- 栏目色：--area 是图标方块和当前导航项（白字对比度不低于 4.5），--area-soft 是标题区 ---------- */
+:root [data-area] { --area: var(--area-brand); --area-soft: var(--area-brand-soft); } /* 跟主题走：工作台、参数；积分：消费记录、积分流水、充值 */
+:root [data-area="chat"],
+:root [data-area="users"] { --area: #5856d6; --area-soft: #eeeefd; } /* 会话；账号管理 */
+:root [data-area="list"],
+:root [data-area="canvas"],
+:root [data-area="groups"] { --area: #0a7c90; --area-soft: #e1f2f7; } /* 会话列表；画布；分组与额度 */
+:root [data-area="history"] { --area: #8b44d6; --area-soft: #f4ecfe; } /* 历史记录、历史与素材 */
+:root [data-area="cases"],
+:root [data-area="overview"] { --area: #c4500c; --area-soft: #fef0e4; } /* 案例中心；后台总览 */
+:root [data-area="templates"],
+:root [data-area="models"] { --area: #cf2f69; --area-soft: #feecf3; } /* 模板管理；模型与接口 */
+:root [data-area="admin"],
+:root [data-area="settings"] { --area: #55606f; --area-soft: #ebeff4; } /* 管理员后台；站点设置 */
+:root [data-area="payments"] { --area: #4a7a12; --area-soft: #eff6e2; } /* 支付设置 */
+:root [data-area="cards"] { --area: #96257f; --area-soft: #f9ebf6; } /* 卡密管理 */
+
+/* ==================== 状态 ==================== */
+:root .badge:is(.success, .warning, .danger, .neutral, [data-entry]),
+:root .badge:has(> .status-dot),
+:root :is(.canvas-save-state, .canvas-task-status, .canvas-toolbar-pill),
+:root .canvas-workflow-node .canvas-workflow-node-head strong {
+  --tone: var(--idle);
+  --tone-soft: var(--idle-soft);
+  padding-inline: 0.55rem;
+  border-color: transparent;
+  border-radius: var(--radius-m);
+  background: var(--tone-soft);
+  color: var(--tone);
+  justify-self: start;
+}
+
+/* data-entry 是积分流水的类型：充值和退回是到账，人工调整需要留意，消费和额度重置是一般说明 */
+:root .badge:is(.success, [data-entry="topup"], [data-entry="refund"]),
+:root .canvas-save-state.saved,
+:root .canvas-task-status.succeeded,
+:root .canvas-workflow-node.succeeded .canvas-workflow-node-head strong {
+  --tone: var(--success);
+  --tone-soft: var(--success-soft);
+}
+
+:root .badge:is(.warning, [data-entry="adjustment"]),
+:root .badge:has(> .status-dot.queued),
+:root .canvas-task-status.queued {
+  --tone: var(--warning);
+  --tone-soft: var(--warning-soft);
+}
+
+:root .badge:has(> .status-dot.processing),
+:root .canvas-save-state:is(.saving, .loading),
+:root .canvas-toolbar-pill.active,
+:root .canvas-task-status:is(.processing, .running),
+:root .canvas-workflow-node.running .canvas-workflow-node-head strong {
+  --tone: var(--running);
+  --tone-soft: var(--running-soft);
+}
+
+:root .badge.danger,
+:root .canvas-save-state.error,
+:root .canvas-task-status.failed,
+:root .canvas-workflow-node.failed .canvas-workflow-node-head strong {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
+}
+
+/* 流水表的“类型”列：胶囊占用单元格的留白，不把列撑宽，说明文字不会多折行。手机上靠右，只向左伸 */
+:root .badge[data-entry] {
+  max-width: none;
+  margin-left: -1.1rem;
+}
+
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  :root .badge[data-entry] { margin-inline: -0.55rem; }
+
+  /* 每条排成两行时，类型可能在行首或行尾，胶囊不能向两边伸；多占的宽度从各项之间的间距里出 */
+  :root [data-layout="rows"] .admin-data-table.ledger tbody tr { column-gap: 0.9rem; }
+
+  :root [data-layout="rows"] .admin-data-table.ledger .badge[data-entry] {
+    margin-inline: 0;
+    padding-inline: 0.45rem;
+  }
+}
+
+/* 会话里“模型 · 来源”、状态、用时在同一行，手机上很紧。胶囊的留白从两侧的间距里出，总宽度和没有底色时一样，
+   原来放得下的不会因此折行：左边从列间距里扣，右边从圆点后的间隔和用时前的间距里扣 */
+:root .message-meta { column-gap: 0.1rem; }
+
+:root .message-meta-actions .badge {
+  gap: 0.2rem;
+  padding-right: 0.4rem;
+}
+
+:root .message-meta-actions .badge:has(+ *) { margin-right: -0.2rem; }
+
+/* 浅蓝底上的“生成中”胶囊换成白底，否则看不出形状 */
+:root .message-row.user .badge:has(> .status-dot.processing) { --tone-soft: var(--surface); }
+
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  :root .conversation-list-item.active .badge:has(> .status-dot.processing) { --tone-soft: var(--surface); }
+}
+
+/* 用户自己停止的不算失败，会话列表和会话窗口一致用灰色 */
+:root .badge[data-stage="canceled"] {
+  --tone: var(--idle);
+  --tone-soft: var(--idle-soft);
+}
+
+:root .conversation-list-item .toast-line.error[data-stage="canceled"] { color: var(--muted); }
+
+:root .badge > .status-dot { background: currentColor; }
+
+/* 模型目录的标签、同步列表：一行里项目多，胶囊不带圆点，留白正好用圆点省下的宽度，不会多折行，也不用负边距。
+   标签之间原来用间隔点分开，胶囊自己有边界，后面不用间隔点。灰色的说明（成本、已停用、可能不是图片模型）仍是文字 */
+:root :is(.model-catalog-tags, .model-sync-item) .badge:is(.success, .warning) {
+  gap: 0;
+  padding-inline: 0.375rem;
+}
+
+:root :is(.model-catalog-tags, .model-sync-item) .badge:is(.success, .warning)::before,
+:root .model-catalog-tags .badge:is(.success, .warning)::after { content: none; }
+
+:root .model-catalog-tags .badge:is(.success, .warning):not(:last-child) { margin-right: 0.4rem; }
+
+:root :is(.model-catalog-tags, .model-sync-item) .badge.neutral {
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+/* 手机上同步列表一行很紧，胶囊多占的宽度从各项之间的间距里出 */
+@media (max-width: 640px) {
+  :root .model-sync-list .model-sync-item { column-gap: 0.4rem; }
+}
+
+/* 操作后的提示 */
+:root .action-message.success { background: var(--success-soft); color: var(--success); }
+:root .action-message.info { background: var(--running-soft); color: var(--running); }
+:root .action-message.error { background: var(--danger-soft); }
+:root .toast-line:not(.error, .floating-toast, .canvas-toast) { color: var(--success); } /* 浮动提示里还有通知和操作说明，不都是成功，所以不上色 */
+:root .feedback-field.has-success { outline-color: var(--success); }
+:root .has-success > .feedback-field-message { color: var(--success); }
+:root :is(.model-empty-notice, .unsaved-notice) { background: var(--warning-soft); }
+:root :is(.button, .icon-button).danger:hover { background: var(--danger-soft); }
+
+/* 站点公告：普通的和一般提示一样，重要的用“待处理”。底色已经是浅黄，“重要”的胶囊换成白底才看得出形状 */
+:root .notice-bar { background: var(--running-soft); }
+:root .notice-bar > svg { color: var(--running); }
+:root :is(.notice-bar, .notice-body)[data-level="important"] { background: var(--warning-soft); }
+:root .notice-bar[data-level="important"] > svg { color: var(--warning); }
+:root :is(.notice-bar, .notice-body) .badge.warning { --tone-soft: var(--surface); }
+
+:root .generation-placeholder-card { background: var(--running-soft); }
+
+:root .generation-placeholder-shimmer {
+  background: linear-gradient(110deg, transparent 20%, var(--shimmer) 42%, transparent 62%), var(--running-soft);
+  background-size: 220% 100%, 100% 100%;
+}
+
+:root .generation-placeholder-meta,
+:root .canvas-loading svg { color: var(--running); }
+
+/* 数字：只有带状态含义的才上色 */
+:root [data-tone="success"] { color: var(--success); }
+:root [data-tone="warning"] { color: var(--warning); }
+:root [data-tone="danger"] { color: var(--danger); }
+:root [data-tone="credit"],
+:root .funds-figures strong { color: var(--current); }
+
+/* ==================== 生成方式、来源、分类 ==================== */
+:root [data-mode] { --mode: var(--mode-image); }
+:root [data-mode="text_to_image"] { --mode: var(--mode-text); }
+:root :is(.badge, span, small)[data-mode],
+:root .mode-tabs button[data-mode].active,
+:root .canvas-mode-switch button[data-mode].active { color: var(--mode); }
+
+:root [data-source="official"] { color: var(--source-official); }
+:root [data-source="codex"] { color: var(--source-codex); }
+
+:root .badge[data-tone="category"] { color: var(--category); }
+
+/* 画布节点里的每一项是一个小方框，来源只是其中一段文字，不再套一层 */
+:root .canvas-workflow-node-meta span > span {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* ==================== 当前选中 ==================== */
+:root .nav-link.active,
+:root .segmented button.active,
+:root .select-menu-option[aria-selected="true"] .select-menu-label,
+:root .scene-pill.active,
+:root .template-toolbar .button.subtle,
+:root .fixed-prompt-panel.enabled .badge,
+:root .selection-bar > span,
+:root .admin-bulk-bar .badge,
+:root .auth-copy .badge {
+  color: var(--current);
+}
+
+:root .scene-pill.active,
+:root .template-toolbar .button.subtle,
+:root .chat-attachment-card.primary,
+:root .message-row.user .message-bubble,
+:root .canvas-empty-guide .canvas-empty-text > span {
+  background: var(--current-soft);
+}
+
+:root .canvas-empty-guide .canvas-empty-text > span { border-color: transparent; }
+:root .selected-image-badge { background: var(--primary); }
+
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  :root .conversation-list-item.active { background: var(--current-soft); }
+}
+
+:root .admin-user-avatar,
+:root .admin-user-cell .admin-user-avatar {
+  background: var(--current-soft);
+  color: var(--current);
+}
+
+:root tr.is-muted .admin-user-avatar {
+  background: var(--idle-soft);
+  color: var(--idle);
+}
+
+:root :is(.upload-target, .canvas-upload-zone) > svg { color: var(--accent); }
+
+/* 参考图右上角的移除按钮压在图片上，要有自己的底色；窄屏已经有了 */
+@media (min-width: 1024px) {
+  :root .source-preview-inline .icon-button {
+    background: var(--fill-strong);
+    color: var(--ink);
+  }
+}
+
+/* ==================== 栏目 ==================== */
+
+/* ---------- 图标方块 ---------- */
+:root .area-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 1.625rem;
+  height: 1.625rem;
+  place-items: center;
+  border-radius: var(--radius-tile);
+  background: var(--area);
+  color: var(--on-color);
+}
+
+:root .area-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+:root .panel-header h2:has(> .area-icon),
+:root :is(.page-heading, .admin-console-heading, .canvas-panel-header) h1,
+:root .canvas-panel-title strong:has(> .area-icon) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* 比一行文字高一点，不撑开标题 */
+:root :is(.panel-header, .canvas-panel-header, .canvas-panel-title) .area-icon { margin-block: -0.15rem; }
+
+/* 栏较窄时，工作台的标题前不放图标，避免会话标题多折一行；这时靠标题区和标签的颜色区分 */
+@media (max-width: 1199px) {
+  :root .workbench-layout .panel-header .area-icon { display: none; }
+}
+
+/* 页面大标题前的图标，和字号成比例 */
+:root :is(.page-heading, .admin-console-heading) h1 > .area-icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+:root :is(.page-heading, .admin-console-heading) h1 > .area-icon svg {
+  width: 0.62em;
+  height: 0.62em;
+}
+
+/* 窄手机上，后台的标题和两个按钮刚好排满一行，放不下图标；栏目靠标题区的颜色区分 */
+@media (max-width: 389px) {
+  :root .admin-console-heading h1 > .area-icon { display: none; }
+}
+
+/* 手机上的弹窗标题里有用户名，位置留给文字 */
+@media (max-width: 640px) {
+  :root .admin-modal .panel-header .area-icon { display: none; }
+}
+
+:root .brand-mark {
+  border-radius: var(--radius-tile);
+  background: var(--primary);
+  color: var(--on-color);
+}
+
+:root .brand-mark svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* 后台导航、快捷入口：把原有的图标做成方块 */
+:root :is(.admin-console-link, .admin-console-link.active, .admin-command-card) > svg {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-tile);
+  background: var(--area);
+  color: var(--on-color);
+}
+
+/* 后台导航排成一行时，方块不多占宽度，避免多折一行 */
+@media (min-width: 641px) and (max-width: 1099px) {
+  :root .admin-console-link > svg { margin: -0.17rem; }
+}
+
+:root .admin-command-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.55rem;
+}
+
+:root .admin-command-card > span { grid-column: 1 / -1; }
+
+/* ---------- 当前导航项 ---------- */
+:root .topbar .main-nav > .nav-link.active[data-area] {
+  border-radius: var(--radius-pill);
+  background: var(--area);
+  color: var(--on-color);
+}
+
+/* 页头分两行时，导航贴着下边线，胶囊收矮一点，留出空隙 */
+@media (min-width: 641px) and (max-width: 1023px) {
+  :root .topbar .main-nav > .nav-link.active[data-area] { min-height: 1.8rem; }
+}
+
+:root .workbench-tabs button[aria-selected="true"] {
+  background: var(--area);
+  color: var(--on-color);
+}
+
+:root .disclosure-panel .nav-link.active,
+:root .admin-console-link.active {
+  background: var(--area-soft);
+  color: color-mix(in srgb, var(--area) var(--area-ink-share), var(--area-ink-mix)); /* 浅底上的小字，加深到 4.5:1 以上；深色主题里是加亮 */
+}
+
+/* ---------- 标题区 ---------- */
+/* 工作台三栏；手机上没有卡片，不铺底色 */
+@media (min-width: 641px) and (min-height: 501px), (min-width: 1024px) {
+  :root .workbench-layout .panel-header[data-area] {
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+    background: var(--area-soft);
+  }
+
+  /* 标题区有了底色，第一项要离开一点；与另外两栏的第一行文字对齐 */
+  :root .workbench-params > .panel-header + .panel-body { padding-top: 1.35rem; }
+}
+
+/* 各页面：与窗口同宽的一条浅色。标题以外的左右两侧用阴影画，阴影不算内容，页面不会因此能横向滚动；
+   不要改成把色条加宽再靠外层的 overflow 截住，旧浏览器不支持 overflow: clip，用 hidden 又会让粘性定位失效 */
+:root :is(.page-heading, .admin-console-heading)[data-area] {
+  position: relative;
+  isolation: isolate;
+}
+
+:root :is(.page-heading, .admin-console-heading)[data-area]::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2.5rem 0 -1.1rem;
+  background: var(--area-soft);
+  box-shadow: 0 0 0 100vw var(--area-soft);
+  clip-path: inset(0 -100vw);
+  content: "";
+}
+
+/* 后台左侧有导航，浅色只铺标题这一侧 */
+@media (min-width: 1100px) {
+  :root .admin-console-heading[data-area]::before {
+    left: -1rem;
+    clip-path: inset(0 -100vw 0 0);
+  }
+}
+
+@media (max-width: 1099px) {
+  :root .admin-console-heading[data-area]::before { inset-block: -0.75rem; }
+}
+
+@media (max-width: 640px), (max-width: 1023px) and (max-height: 500px) {
+  :root .page-heading[data-area]::before { inset-block: -0.5rem -0.4rem; }
+}
+
+/* 标题区里的次要按钮和选中的筛选 */
+:root :is(.page-heading, .admin-console-heading) .button:not(.primary, .subtle),
+:root .page-heading .template-toolbar .button.subtle { background: var(--on-page); }
+
+:root :is(.page-heading, .admin-console-heading) .button:not(.primary, .subtle):hover { background: var(--on-page-hover); }
+:root .page-heading .template-toolbar .button:not(.subtle) { background: transparent; }
+
+/* ---------- 登录 ---------- */
+:root .app-shell:has(.auth-layout) { background: var(--login-page); }
+:root .auth-card { background: transparent; } /* 表单没有内边距，不能露出一块白 */
